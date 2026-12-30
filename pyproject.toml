@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scheme-c-saddle"
+version = "1.1.0"
+description = "Fixed-cell saddle searches with two measured directions and a locked Hessian column"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.23", "scipy>=1.9", "ase>=3.22"]
+
+[project.scripts]
+scheme-c = "scheme_c.cli:main"
+
+[tool.setuptools]
+packages = ["scheme_c"]

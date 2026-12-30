@@ -1,0 +1,6 @@
+interface:
+  display_name: "方案 C 过渡态搜索"
+  short_description: "按反应构建初猜和双探针，用方案 C 搜索、精修并核验过渡态候选"
+  default_prompt: "用 $scheme-c 根据我的结构和目标反应准备过渡态搜索，先核对初猜和两条探针。"
+policy:
+  allow_implicit_invocation: true

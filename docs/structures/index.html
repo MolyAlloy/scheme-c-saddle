@@ -1,0 +1,1462 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>O50 与 O74 · A 和 C 达标结构 · Structure Atelier</title>
+  <style>
+@charset "UTF-8";
+:root {
+  color-scheme: light;
+  --paper: #f5f7f7;
+  --surface: #fff;
+  --ink: #193344;
+  --muted: #536a75;
+  --quiet: #627780;
+  --line: #d4dfe1;
+  --line-light: #e5ebeb;
+  --teal: #126761;
+  --teal-dark: #0c5450;
+  --teal-faint: #eaf5f1;
+  --mono: "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+  font: 14px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 14px; font-weight: 680; line-height: 1.45; }
+button, input, select, output { font: inherit; }
+button, select {
+  color: var(--ink); background: var(--surface); border: 1px solid #c8d5d7;
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; line-height: 1.4;
+}
+button, label.import-zone { touch-action: manipulation; }
+button:not(:disabled):hover, select:not(:disabled):hover { border-color: #8eafac; background: #f2f8f6; }
+button[aria-pressed=true]:not(.file-card), button[aria-pressed=true]:not(.file-card):hover {
+  background: var(--teal); color: white; border-color: var(--teal);
+}
+:where(button, select, input, [tabindex]):focus-visible { outline: 3px solid #379488; outline-offset: 2px; }
+:where(button, select, input):disabled { opacity: .5; cursor: not-allowed; }
+input[type=range], input[type=checkbox] { accent-color: var(--teal); cursor: pointer; }
+input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
+input:disabled { cursor: not-allowed; }
+.workbench {
+  width: min(100%, 1670px); min-height: 100vh; margin: auto; padding: 0 clamp(18px, 3.3vw, 58px);
+  display: grid; grid-template-columns: clamp(195px, 16vw, 238px) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto; column-gap: clamp(20px, 2.1vw, 36px);
+  grid-template-areas: "header header" "sidebar main" "sidebar info" ". ." "footer footer";
+}
+.topbar { grid-area: header; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid #cddadc; }
+.brand, .top-actions, .local-state, .mode-actions, .eyebrow, .pane-title, .viewer-bottom, .panel-head, .trajectory-heading { display: flex; align-items: center; }
+.brand { gap: 11px; }
+.brand-icon { width: 37px; height: 37px; flex: none; }
+.brand-name { font-size: 18px; font-weight: 730; letter-spacing: .045em; line-height: 1.22; }
+.brand-name span { display: block; margin-top: 3px; color: var(--muted); font: 10px/1.2 var(--mono); letter-spacing: .08em; }
+.top-actions { gap: 22px; }
+.local-state { gap: 7px; font-size: 12px; color: var(--muted); }
+.live-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: #288278; }
+.subtle { font-size: 12px; font-weight: 620; padding: 7px 12px; }
+.subtle span { margin-left: 8px; }
+.sidebar { grid-area: sidebar; min-width: 0; align-self: start; padding-top: 27px; }
+.side-section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 17px 15px; }
+.side-section + .side-section { margin-top: 13px; }
+.section-label { margin-bottom: 15px; display: flex; align-items: center; gap: 9px; }
+.section-label > span { font: 11px var(--mono); color: var(--quiet); }
+.file-list { display: flex; flex-direction: column; gap: 5px; max-height: clamp(180px, 32vh, 355px); overflow: auto; }
+.file-card { min-width: 0; width: 100%; flex: none; display: flex; align-items: center; gap: 9px; padding: 9px 8px; text-align: left; border-color: transparent; }
+.file-card[aria-pressed=true], .file-card.active { background: var(--teal-faint); border-color: #b5cec7; }
+.file-type { border: 1px solid #ced9db; background: #f7f9f9; color: var(--muted); width: 35px; height: 31px; flex: none; display: grid; place-items: center; border-radius: 4px; font: 10px var(--mono); }
+.file-card[aria-pressed=true] .file-type { border-color: #aed0c6; color: var(--teal-dark); background: white; }
+.file-card > span:last-child { min-width: 0; }
+.file-card strong { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 12px; font-weight: 650; line-height: 1.5; }
+.file-card small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.import-zone { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 1px 4px; padding: 10px 7px; margin-top: 13px; text-align: center; border: 1px dashed #9db9b7; background: #f9fcfa; border-radius: 7px; cursor: pointer; }
+.import-zone:hover, .import-zone.dragging { background: var(--teal-faint); border-color: var(--teal); }
+.import-icon { color: var(--teal); font-size: 18px; }
+.import-zone strong { font-size: 12px; font-weight: 620; }
+.import-help { grid-column: 1/-1; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.settings .section-label { margin-bottom: 9px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; font-size: 12px; }
+.toggle-row label { flex: 1; cursor: pointer; }
+.toggle-row:has(input:disabled) label { color: var(--quiet); cursor: default; }
+.range-row { border-top: 1px solid var(--line-light); display: grid; grid-template-columns: 1fr auto; gap: 7px 8px; padding-top: 12px; margin-top: 10px; font-size: 12px; }
+.range-row output, .trajectory-heading output, .compare-frame output { font: 12px/1.5 var(--mono); color: var(--teal-dark); }
+input[type=range] { margin: 0; min-width: 0; }
+.range-row input { grid-column: 1/-1; width: 100%; height: 16px; }
+.main { grid-area: main; min-width: 0; padding-top: 25px; }
+.model-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.model-name-block { min-width: 0; }
+.eyebrow { gap: 8px; color: var(--muted); font-size: 11px; font-weight: 600; }
+#format-tag { font: 10px/1.45 var(--mono); letter-spacing: .03em; color: var(--teal-dark); border: 1px solid #b9d2cc; border-radius: 3px; padding: 0 5px; background: #edf6f1; }
+h1 { margin-top: 3px; font-size: clamp(23px, 2.2vw, 34px); line-height: 1.22; font-weight: 680; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.mode-actions { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.mode-actions button { font-size: 12px; font-weight: 600; padding: 8px 12px; }
+#compare-toggle { border-color: #81aaa2; color: var(--teal-dark); }
+#compare-toggle[aria-pressed=true] { color: white; }
+.viewport-shell { background: var(--surface); border: 1px solid #cad7d9; border-radius: 11px; overflow: hidden; position: relative; }
+.viewer-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+.segmented { display: inline-flex; align-items: center; background: #f1f5f4; padding: 2px; border: 1px solid #dce5e3; border-radius: 7px; gap: 2px; }
+.segmented button { padding: 4px 11px; border: 1px solid transparent; background: transparent; border-radius: 4px; font-size: 12px; }
+.view-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.view-actions button { font-size: 12px; padding: 4px 10px; border-color: transparent; }
+#reset-view { border-left: 1px solid var(--line); border-radius: 0; margin-left: 4px; padding-left: 13px; }
+.tool-label { color: var(--quiet); font-size: 11px; margin-right: 3px; }
+#view-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+#view-grid.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.view-pane { min-width: 0; position: relative; }
+#view-grid.comparing .view-pane + .view-pane { border-left: 1px solid var(--line); }
+.pane-head { display: flex; height: 35px; align-items: center; justify-content: space-between; min-width: 0; gap: 8px; padding: 5px 13px; background: #f9fbfa; border-bottom: 1px solid var(--line-light); }
+.pane-title { gap: 7px; flex: none; font-size: 12px; }
+.pane-title strong { font-weight: 620; }
+.pane-marker { background: #e3f0ea; border-radius: 3px; color: var(--teal-dark); font: 10px/18px var(--mono); text-align: center; width: 18px; }
+#compare-pane .pane-marker { background: #eeede5; color: #746542; }
+.pane-caption, .compare-caption, .sync-note { font-size: 11px; color: var(--muted); }
+.pane-caption { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#compare-file { min-width: 0; max-width: min(76%, 340px); font-size: 12px; padding: 3px 6px; }
+.canvas-host { width: 100%; height: clamp(355px, 52vh, 660px); position: relative; overflow: hidden; background: white; }
+.canvas-host canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.canvas-host canvas:active { cursor: grabbing; }
+.sync-note { display: none; }
+#view-grid.comparing .sync-note, .compare-meta { padding: 5px 13px; line-height: 1.55; }
+#view-grid.comparing .sync-note { display: block; }
+.compare-frame { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 5px 10px; margin-top: 4px; }
+.compare-frame label { font-size: 11px; color: var(--muted); }
+.compare-frame output { grid-column: 3; grid-row: 1; font-size: 11px; }
+.compare-frame input { grid-column: 2; grid-row: 1; width: 100%; }
+.viewer-bottom { justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; padding: 6px 13px; color: var(--muted); background: #fafbfa; border-top: 1px solid var(--line-light); }
+.gesture-hint { font-size: 11px; }
+#spin { font-size: 11px; padding: 3px 8px; }
+.viewer-error { position: absolute; z-index: 4; inset: 53px 12px 42px; display: grid; align-content: center; text-align: center; white-space: pre-line; background: #fffaf5f5; color: #843f1f; border: 1px solid #dfbda8; border-radius: 7px; font-size: 14px; padding: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 19px; align-items: center; padding: 10px 2px 13px; font-size: 12px; }
+.legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend small { font: 11px var(--mono); color: var(--muted); }
+.swatch { width: 10px; height: 10px; border: 1px solid #53667368; border-radius: 50%; }
+.selection-panel, .trajectory-controls, .inspector { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; }
+.selection-panel { padding: 11px 15px 12px; }
+.panel-head, .trajectory-heading { justify-content: space-between; gap: 12px; }
+.text-button { color: var(--teal); font-size: 11px; padding: 2px 7px; border-color: transparent; }
+.selection-content { margin-top: 4px; color: var(--muted); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+.selection-content strong { color: var(--teal-dark); font-size: 15px; }
+.trajectory-controls { padding: 13px 15px; margin-bottom: 12px; }
+.trajectory-controls > input { display: block; width: 100%; margin: 10px 0; }
+.trajectory-actions, .trajectory-buttons, .trajectory-loop, .trajectory-actions label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.trajectory-actions { gap: 8px 15px; font-size: 12px; }
+.trajectory-buttons { margin-right: auto; gap: 5px; }
+.trajectory-buttons button, .trajectory-actions select { padding: 4px 9px; }
+.trajectory-controls p { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.main:has(.trajectory-controls:not([hidden])) .canvas-host { height: clamp(320px, 45vh, 520px); }
+.inspector { grid-area: info; margin-top: 13px; display: grid; grid-template-columns: .8fr 1.14fr 1.22fr; align-content: start; }
+.info-section { min-width: 0; padding: 13px 15px 14px; }
+.info-section + .info-section { border-left: 1px solid var(--line-light); }
+.info-section h2, .selection-panel h2, .trajectory-controls h2 { font-size: 13px; }
+.atom-number { display: flex; align-items: baseline; gap: 6px; margin: 5px 0; }
+.atom-number strong { color: var(--ink); font: 630 26px/1.25 system-ui, sans-serif; letter-spacing: -.04em; }
+.atom-number span, .unit { font-size: 11px; color: var(--muted); font-weight: 400; }
+.unit { margin-left: 4px; }
+.composition { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; }
+.composition sub { font-size: 9px; }
+.cell-info { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px 10px; margin-top: 9px; }
+.cell-item { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; font-size: 11px; color: var(--muted); }
+.cell-item b, .cell-volume b { color: var(--ink); font: 11px var(--mono); }
+.cell-volume, .no-cell { grid-column: 1/-1; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.cell-volume { display: flex; gap: 6px; align-items: baseline; }
+.source-info { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 8px 0 0; font-size: 11px; }
+.source-info dt, .source-title { color: var(--muted); }
+.source-info dd { margin: 0; overflow-wrap: anywhere; }
+.source-warnings { color: #7c562e; font-size: 11px; margin-top: 5px; }
+.source-warnings:empty { display: none; }
+.info-note { grid-column: 1/-1; border-top: 1px solid var(--line-light); padding: 8px 15px; font-size: 11px; color: var(--muted); }
+.notice { color: #77552d; }
+.statusbar { grid-area: footer; margin-top: 21px; padding: 11px 0 15px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 18px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); }
+.statusbar > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.engine { margin-left: auto; }
+#toast { position: fixed; left: 50%; bottom: 25px; transform: translateX(-50%); max-width: min(90vw, 640px); z-index: 10; border: 1px solid #cda37b; background: #fff9ed; color: #724722; border-radius: 8px; padding: 11px 18px; box-shadow: 0 3px 15px #33453a21; overflow-wrap: anywhere; }
+@media (max-width: 1120px) {
+  .workbench { grid-template-columns: 188px minmax(0, 1fr); column-gap: 18px; padding: 0 20px; }
+  .side-section { padding: 14px 11px; }
+  .info-section { padding: 12px 10px; }
+  .cell-info { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 7px; }
+}
+@media (max-width: 850px) {
+  .workbench { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; grid-template-areas: "header" "library" "main" "settings" "info" "footer"; padding: 0 16px; }
+  .sidebar { display: contents; }
+  .library { grid-area: library; margin-top: 13px; display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 6px 10px; padding: 9px 11px; }
+  .library .section-label { grid-column: 1/-1; margin: 0; font-size: 12px; }
+  .file-list { flex-direction: row; max-height: none; }
+  .file-card { width: auto; max-width: 210px; padding: 5px 7px; }
+  .file-card strong { max-width: 125px; }
+  .file-type { height: 29px; width: 30px; }
+  .import-zone { margin: 0; padding: 8px; }
+  .import-help { display: none; }
+  .settings { grid-area: settings; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px 24px; }
+  .settings .section-label, .settings .range-row { grid-column: 1/-1; }
+  .settings .range-row { grid-template-columns: auto minmax(70px,220px) auto; justify-content: start; align-items: center; gap: 8px 12px; }
+  .settings .range-row input { grid-column: 2; grid-row: 1; }
+  .settings .range-row output { grid-column: 3; grid-row: 1; }
+  .main { padding-top: 16px; }
+  .topbar { padding: 12px 0; }
+  .info-section { padding: 12px; }
+}
+@media (max-width: 620px) {
+  .workbench { padding: 0 10px; }
+  .brand-icon { width: 32px; height: 32px; }
+  .brand-name { font-size: 16px; }
+  .brand-name span { font-size: 9px; }
+  .top-actions { gap: 9px; }
+  .local-state { display: none; }
+  .model-heading { flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+  .model-name-block { max-width: 100%; }
+  h1 { font-size: 24px; }
+  .mode-actions { margin-left: auto; }
+  .mode-actions button { padding: 6px 8px; font-size: 11px; }
+  .viewer-toolbar { justify-content: flex-start; padding: 6px; gap: 4px 6px; }
+  .segmented button { padding: 4px 7px; font-size: 11px; }
+  .view-actions { gap: 0; margin-left: auto; }
+  .view-actions button { font-size: 11px; padding: 4px 6px; }
+  .tool-label { display: none; }
+  #reset-view { margin-left: 1px; padding-left: 6px; }
+  .canvas-host { height: clamp(305px, 43vh, 470px); }
+  #view-grid.comparing { grid-template-columns: minmax(0, 1fr); }
+  #view-grid.comparing .view-pane + .view-pane { border-left: 0; border-top: 1px solid var(--line); }
+  #view-grid.comparing .canvas-host { height: clamp(240px, 34vh, 340px); }
+  .gesture-hint { font-size: 10px; }
+  .viewer-bottom { padding: 5px 8px; }
+  .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+  .inspector { grid-template-columns: .85fr 1.15fr; }
+  .info-source { grid-column: 1/-1; border-top: 1px solid var(--line-light); }
+  .info-section.info-source { border-left: none; }
+  .statusbar { gap: 5px 10px; }
+  .engine { display: none; }
+}
+@media (max-width: 380px) {
+  .file-card { gap: 5px; }
+  .file-type { display: none; }
+  .topbar { padding: 9px 0; }
+  .gesture-hint { max-width: 195px; }
+}
+
+/* First launch has no coordinates. Keep the import prompt separate from the canvas. */
+#empty-state {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+  padding: 20px; text-align: center; background: var(--surface);
+}
+.empty-prompt { display: grid; gap: 10px; justify-items: center; max-width: 410px; }
+.empty-prompt svg { margin-bottom: 2px; }
+.empty-prompt h2 { font-size: clamp(20px, 2.1vw, 26px); font-weight: 660; }
+.empty-prompt p { color: var(--muted); font-size: 13px; text-wrap: pretty; }
+.empty-prompt small { color: var(--quiet); font-size: 11px; }
+#empty-import { margin: 7px 0 2px; padding: 8px 22px; color: white; font-weight: 600; background: var(--teal); border-color: var(--teal); }
+#empty-import:hover { background: var(--teal-dark); }
+.is-empty :is(.settings, .inspector, .mode-actions, .viewer-toolbar, .viewer-bottom, .pane-head, .selection-panel, .legend, .eyebrow) { display: none; }
+.is-empty .model-heading { margin-bottom: 13px; }
+.is-empty .model-heading h1 { font-size: 18px; letter-spacing: 0; font-weight: 620; }
+.is-empty .file-list:empty::before { content: '尚无文件'; font-size: 12px; color: var(--quiet); padding: 0 1px; }
+.is-empty .viewer-error { z-index: 3; }
+@media(max-width:850px) {
+  .is-empty .library { grid-template-columns: 1fr auto; }
+  .is-empty .library .section-label { grid-column: 1; }
+  .is-empty .file-list { display: none; }
+  .is-empty .library .import-zone { grid-column: 2; grid-row: 1; }
+}
+
+</style>
+</head>
+<body>
+<div id="structure-atelier-1023">
+  <div class="workbench is-empty" id="workbench">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="1" width="36" height="36" rx="9" fill="#125b58"/><g fill="none" stroke="#e3f4e9" stroke-width="1.7" stroke-linejoin="round"><path d="m10 14 9-5 9 5v10l-9 5-9-5z"/><path d="m10 14 9 5 9-5m-9 5v10"/></g><circle cx="19" cy="19" r="2.8" fill="#e4c386"/></svg>
+        <div class="brand-name">原子之间<span lang="en">Structure Atelier</span></div>
+      </div>
+      <div class="top-actions"><span class="local-state"><span class="live-dot"></span> 本地工作区</span><button id="export-image" class="subtle" title="导出当前视图，并排模式会导出两栏">导出 PNG <span aria-hidden="true">↗</span></button></div>
+    </header>
+
+    <aside class="sidebar" aria-label="文件与显示设置">
+      <section class="side-section library" aria-labelledby="library-title">
+        <h2 class="section-label" id="library-title">工作集 <span id="file-count">00</span></h2>
+        <div id="file-list" class="file-list" role="group" aria-label="选择当前结构"></div>
+        <label class="import-zone" id="drop-zone" tabindex="0" role="button" aria-label="导入结构文件">
+          <span class="import-icon" aria-hidden="true">＋</span><strong>导入结构</strong><span class="import-help">点击或拖入 CIF、XYZ、POSCAR、CONTCAR</span>
+          <input id="file-input" type="file" multiple hidden>
+        </label>
+      </section>
+      <section class="side-section settings" aria-labelledby="settings-title">
+        <h2 class="section-label" id="settings-title">显示设置</h2>
+        <div class="toggle-row"><label for="mute-framework">淡化沸石骨架</label><input id="mute-framework" type="checkbox" checked></div>
+        <div class="toggle-row"><label for="show-bonds">距离推断连线</label><input id="show-bonds" type="checkbox" checked></div>
+        <div class="toggle-row"><label for="show-cell">晶胞边界</label><input id="show-cell" type="checkbox" checked></div>
+        <div class="toggle-row"><label for="periodic">周期边界连线</label><input id="periodic" type="checkbox" checked></div>
+        <div class="toggle-row"><label for="show-labels">原子序号</label><input id="show-labels" type="checkbox"></div>
+        <div class="range-row"><label for="atom-scale">球体大小</label><output id="scale-value" for="atom-scale">1.0×</output><input id="atom-scale" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="model-heading">
+        <div class="model-name-block"><div class="eyebrow"><span>当前结构</span><span id="format-tag"></span></div><h1 id="model-name">尚未导入结构</h1></div>
+        <div class="mode-actions"><button id="focus-cu" class="focus-button" aria-pressed="false">Cu 局部视图</button><button id="compare-toggle" aria-pressed="false" aria-controls="compare-pane">并排对比</button></div>
+      </div>
+      <section class="viewport-shell" aria-label="交互式三维结构">
+        <div class="viewer-toolbar">
+          <div class="segmented" role="group" aria-label="表示方式"><button data-style="ball" aria-pressed="true">球棍</button><button data-style="space" aria-pressed="false">空间填充</button><button data-style="wire" aria-pressed="false">线框</button></div>
+          <div class="view-actions" role="group" aria-label="视角"><span class="tool-label">视角</span><button data-preset="front">正视</button><button data-preset="side">侧视</button><button data-preset="top">俯视</button><button id="along-cu-n" data-preset="cu-n" title="沿第一个 Cu 到最近 N 的方向观察">沿 Cu–N</button><button id="reset-view" title="恢复全结构视图" aria-label="恢复全结构视图">复位</button></div>
+        </div>
+        <div id="view-grid">
+          <section id="primary-pane" class="view-pane" aria-label="当前结构">
+            <div class="pane-head"><div class="pane-title"><span class="pane-marker" aria-hidden="true">A</span><strong>当前结构</strong></div><span id="view-caption" class="pane-caption"></span></div>
+            <div id="viewer" class="canvas-host" aria-label="当前结构三维视图"></div>
+            <div id="empty-state" aria-labelledby="empty-title">
+              <div class="empty-prompt">
+                <svg viewBox="0 0 48 48" width="48" height="48" fill="none" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="12" fill="#e9f3ef"/><path d="M12 30v4a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2v-4M24 31V13m-7 7 7-7 7 7" stroke="#32756b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <h2 id="empty-title">打开结构文件</h2>
+                <p>将文件拖到这里，或从本机选择。可一次导入多个结构。</p>
+                <button id="empty-import" type="button">选择文件</button>
+                <small>CIF · XYZ（含轨迹）· POSCAR / CONTCAR</small>
+              </div>
+            </div>
+            <div class="sync-note">各自居中 · 同尺度联动</div>
+          </section>
+          <section id="compare-pane" class="view-pane" aria-label="对照结构" hidden>
+            <div class="pane-head"><label class="pane-title" for="compare-file"><span class="pane-marker" aria-hidden="true">B</span><strong>对照</strong></label><select id="compare-file" aria-label="选择对照结构"></select></div>
+            <div id="viewer-compare" class="canvas-host" aria-label="对照结构三维视图"></div>
+            <div class="compare-meta"><span id="compare-caption" class="compare-caption"></span>
+              <div id="compare-frame-wrap" class="compare-frame" hidden><label for="compare-frame">固定参考帧</label><output id="compare-frame-counter" for="compare-frame"></output><input id="compare-frame" type="range" min="0" max="0" value="0" step="1"></div>
+            </div>
+          </section>
+        </div>
+        <div class="viewer-bottom"><span class="gesture-hint">拖动旋转 · 滚轮缩放 · Ctrl + 拖动平移</span><button id="spin" aria-pressed="false" title="切换自动旋转">↻ 自动旋转</button></div>
+        <div id="viewer-error" role="alert" class="viewer-error" hidden></div>
+      </section>
+      <div class="legend" id="legend" title="元素颜色及整个文件的原子数量" aria-label="元素颜色及整个文件的原子数量"></div>
+      <section id="trajectory-controls" class="trajectory-controls" aria-label="XYZ 逐帧播放" hidden>
+        <div class="trajectory-heading"><h2>XYZ 轨迹</h2><output id="frame-counter"></output></div>
+        <input id="frame-slider" type="range" min="0" max="0" value="0" step="1" aria-label="选择轨迹帧">
+        <div class="trajectory-actions"><div class="trajectory-buttons"><button id="previous-frame" aria-label="上一帧" title="上一帧">◀</button><button id="play-trajectory" aria-pressed="false">▶ 播放</button><button id="next-frame" aria-label="下一帧" title="下一帧">▶</button></div><label>速度 <select id="playback-speed" aria-label="播放速度"><option value="1">1 帧/秒</option><option value="2" selected>2 帧/秒</option><option value="5">5 帧/秒</option><option value="10">10 帧/秒</option></select></label><label class="trajectory-loop"><input id="loop-trajectory" type="checkbox" checked>循环</label></div>
+        <p>按文件帧序播放，播放速度不代表实际反应时间。</p>
+      </section>
+      <section class="selection-panel" aria-labelledby="probe-title"><div class="panel-head"><h2 id="probe-title">原子测距</h2><button id="clear-selection" class="text-button">清除选择</button></div><div id="selection" class="selection-content" aria-live="polite">点击结构中的原子查看坐标，再选一个原子读取距离。</div></section>
+    </main>
+
+    <aside class="inspector" aria-label="当前结构的参数与来源">
+      <div class="info-section info-composition"><h2>结构档案</h2><div class="atom-number"><strong id="atom-count">—</strong><span>个原子</span></div><div id="composition" class="composition"></div></div>
+      <div class="info-section info-cell"><h2>晶格参数 <span class="unit">Å / °</span></h2><div id="cell-info" class="cell-info"></div></div>
+      <div class="info-section info-source"><h2>文件信息</h2><dl class="source-info"><dt>格式</dt><dd id="source-format">—</dd><dt>坐标单位</dt><dd>Å（埃）</dd><dt>标题</dt><dd id="source-title" class="source-title">—</dd></dl><div id="source-warnings" class="source-warnings"></div></div>
+      <div class="info-note"><div class="notice" id="notice" role="status"></div><p class="method-note">连线按共价半径和距离推断。判断金属配位或化学键时，还需结合计算结果。</p></div>
+    </aside>
+    <footer class="statusbar"><span><span class="live-dot" aria-hidden="true"></span><span id="status">等待导入结构</span></span><span id="geometry-status"></span><span class="engine">Canvas 2D · 本地离线</span></footer>
+  </div>
+  <div id="toast" role="alert" hidden></div>
+</div>
+<script>
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.StructureCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const SYMBOLS = ('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
+  const ELEMENTS = new Set(SYMBOLS);
+  // Single-bond covalent radii in Angstrom; unsupported radii use an explicit fallback.
+  const RADII = Object.freeze({ H:0.31, He:0.28, Li:1.28, Be:0.96, B:0.84, C:0.76, N:0.71, O:0.66, F:0.57, Ne:0.58, Na:1.66, Mg:1.41, Al:1.21, Si:1.11, P:1.07, S:1.05, Cl:1.02, Ar:1.06, K:2.03, Ca:1.76, Sc:1.70, Ti:1.60, V:1.53, Cr:1.39, Mn:1.39, Fe:1.32, Co:1.26, Ni:1.24, Cu:1.32, Zn:1.22, Ga:1.22, Ge:1.20, As:1.19, Se:1.20, Br:1.20, Kr:1.16, Rb:2.20, Sr:1.95, Y:1.90, Zr:1.75, Nb:1.64, Mo:1.54, Tc:1.47, Ru:1.46, Rh:1.42, Pd:1.39, Ag:1.45, Cd:1.44, In:1.42, Sn:1.39, Sb:1.39, Te:1.38, I:1.39, Xe:1.40, Cs:2.44, Ba:2.15, La:2.07, Ce:2.04, Pr:2.03, Nd:2.01, Sm:1.98, Eu:1.98, Gd:1.96, Tb:1.94, Dy:1.92, Ho:1.92, Er:1.89, Tm:1.90, Yb:1.87, Lu:1.87, Hf:1.75, Ta:1.70, W:1.62, Re:1.51, Os:1.44, Ir:1.41, Pt:1.36, Au:1.36, Hg:1.32, Tl:1.45, Pb:1.46, Bi:1.48, Th:2.06, U:1.96 });
+  const MAX_ATOMS = 20000;
+  const MAX_IMAGE_CANDIDATES = 50000;
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm = a => Math.hypot(a[0],a[1],a[2]);
+  const determinant = c => dot(c[0],cross(c[1],c[2]));
+  const fail = message => { throw new Error(message); };
+
+  function number(value, context) {
+    const raw = String(value).trim();
+    // Reject parseFloat-style trailing garbage; accept CIF standard uncertainties.
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:\(\d+\))?(?:[eEdD][+-]?\d+)?$/.test(raw)) fail(context+'：不是有效数字（'+raw.slice(0,40)+'）');
+    const n = Number(raw.replace(/\(\d+\)/,'').replace(/[dD]/,'e'));
+    if (!Number.isFinite(n)) fail(context+'：数值必须有限');
+    return n;
+  }
+  function count(value, context) {
+    if (!/^\d+$/.test(String(value))) fail(context+'：需要非负整数');
+    const n = Number(value);
+    if (!Number.isSafeInteger(n) || n > MAX_ATOMS) fail(context+'：原子数超过上限 '+MAX_ATOMS);
+    return n;
+  }
+  function element(value, context) {
+    const raw = String(value).trim();
+    const normalized = raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase();
+    if (!ELEMENTS.has(normalized)) fail(context+'：无法识别元素 '+raw.slice(0,40));
+    return normalized;
+  }
+  function vector(v, context) {
+    if (!Array.isArray(v) || v.length!==3 || !v.every(Number.isFinite)) fail(context+'：需要三个有限数');
+    return v;
+  }
+  function validateCell(c) {
+    if (!Array.isArray(c) || c.length!==3) fail('晶胞必须包含三个晶格矢量');
+    c.forEach(v=>vector(v,'晶格矢量'));
+    const lengths=c.map(norm), volume=Math.abs(determinant(c));
+    if (lengths.some(x=>x<1e-8) || !Number.isFinite(volume) || volume<=1e-10*lengths[0]*lengths[1]*lengths[2]) fail('晶胞退化或接近共面，无法进行周期计算');
+    return c;
+  }
+  function dualCell(c) {
+    validateCell(c);
+    const d=determinant(c);
+    return [cross(c[1],c[2]),cross(c[2],c[0]),cross(c[0],c[1])].map(v=>v.map(x=>x/d));
+  }
+  function toCartesian(f,c) {
+    vector(f,'分数坐标'); validateCell(c);
+    return cartUnchecked(f,c);
+  }
+  function cartUnchecked(f,c) { return [0,1,2].map(k=>f[0]*c[0][k]+f[1]*c[1][k]+f[2]*c[2][k]); }
+  function toFractional(p,c) { vector(p,'笛卡尔坐标'); return dualCell(c).map(d=>dot(p,d)); }
+  function cellInfo(c) {
+    validateCell(c);
+    const lengths=c.map(norm);
+    const angle=(i,j)=>Math.acos(Math.max(-1,Math.min(1,dot(c[i],c[j])/(lengths[i]*lengths[j]))))*180/Math.PI;
+    return {lengths,angles:[angle(1,2),angle(0,2),angle(0,1)],volume:Math.abs(determinant(c))};
+  }
+  function imageUnchecked(delta,c,dual) {
+    const f=dual.map(d=>dot(delta,d)), n=f.map(Math.round);
+    let best=cartUnchecked(f.map((x,k)=>x-n[k]),c), best2=dot(best,best), bestShift=n.map(x=>-x);
+    const radius=Math.sqrt(best2), bounds=dual.map((d,k)=>{
+      const r=radius*norm(d)+1e-10;
+      return [Math.ceil(f[k]-r),Math.floor(f[k]+r)];
+    });
+    const candidateCount=bounds.reduce((p,b)=>p*Math.max(0,b[1]-b[0]+1),1);
+    if (!Number.isSafeInteger(candidateCount) || candidateCount>MAX_IMAGE_CANDIDATES || bounds.some(b=>b.some(x=>!Number.isSafeInteger(x)))) fail('晶胞过度倾斜或坐标过大，最小镜像搜索超过安全上限；请先约化晶胞');
+    // Reciprocal bounds contain every lattice image whose length can beat the initial image.
+    for(let a=bounds[0][0];a<=bounds[0][1];a++) for(let b=bounds[1][0];b<=bounds[1][1];b++) for(let d=bounds[2][0];d<=bounds[2][1];d++) {
+      const v=cartUnchecked([f[0]-a,f[1]-b,f[2]-d],c), r2=dot(v,v);
+      if(r2<best2-1e-12) {best=v; best2=r2; bestShift=[-a,-b,-d];}
+    }
+    return {vector:best,shift:bestShift.map(x=>x===0?0:x),distance:Math.sqrt(best2)};
+  }
+  function minimumImage(delta,c) { vector(delta,'位移'); return imageUnchecked(delta,c,dualCell(c)); }
+  function atom(elem,p,index,label) { vector(p,'原子坐标'); return {elem,x:p[0],y:p[1],z:p[2],index,label:label||elem+(index+1)}; }
+  function finish(name,title,format,atoms,cell,warnings) {
+    if (!atoms.length) fail('文件没有可显示的原子');
+    if (atoms.length>MAX_ATOMS) fail('原子数超过上限 '+MAX_ATOMS);
+    if (cell) validateCell(cell);
+    const unknown=[...new Set(atoms.filter(a=>!RADII[a.elem]).map(a=>a.elem))];
+    if(unknown.length) warnings.push('以下元素的键长推断使用 1.5 Å 回退半径：'+unknown.join('、'));
+    return {name,title:title||name,format,atoms,cell,warnings};
+  }
+  function parseXYZFrame(lines,name) {
+    const n=count(lines[0].trim(),'XYZ 首行原子数');
+    if(n<1) fail('XYZ 原子数必须大于零');
+    if(lines.length<n+2) fail('XYZ 声明 '+n+' 个原子，但坐标行不足');
+    const title=lines[1]||'', atoms=[], warnings=[];
+    for(let i=0;i<n;i++) {
+      const t=lines[i+2].trim().split(/\s+/);
+      if(t.length<4) fail('XYZ 第 '+(i+3)+' 行缺少元素或坐标');
+      atoms.push(atom(element(t[0],'XYZ 第 '+(i+3)+' 行'),t.slice(1,4).map(x=>number(x,'XYZ 坐标')),i));
+    }
+    let cell=null;
+    const lattice=title.match(/(?:^|\s)Lattice\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if(lattice) {
+      const t=(lattice[1]||lattice[2]||'').trim().split(/\s+/);
+      if(t.length!==9) fail('扩展 XYZ 的 Lattice 必须包含九个数');
+      const vals=t.map(x=>number(x,'XYZ 晶格'));
+      cell=[vals.slice(0,3),vals.slice(3,6),vals.slice(6,9)]; validateCell(cell);
+    } else if(/(?:^|\s)Lattice\s*=/i.test(title)) fail('XYZ 的 Lattice 属性需要引号包围的九个数');
+    if(!cell) warnings.push('此 XYZ 未提供晶胞；只显示文件中的笛卡尔坐标，不能进行周期距离或周期成键推断。');
+    const props=title.match(/(?:^|\s)Properties=([^\s]+)/i);
+    if(props && !/^species:S:1:pos:R:3(?:$|:)/i.test(props[1])) fail('扩展 XYZ 目前要求 Properties 以 species:S:1:pos:R:3 开头');
+    return finish(name,title,'XYZ',atoms,cell,warnings);
+  }
+  function parseXYZ(lines,name) {
+    const frames=[];let row=0,total=0;
+    while(row<lines.length) {
+      while(row<lines.length&&!lines[row].trim())row++;
+      if(row>=lines.length)break;
+      try {
+        const n=count(lines[row].trim(),'XYZ 原子数');
+        if(n<1)fail('XYZ 原子数必须大于零');
+        if(row+n+2>lines.length)fail('XYZ 坐标行不足，帧不完整');
+        if(frames.length>=2000||(total+=n)>250000)fail('轨迹超过 2000 帧或累计 250000 个原子坐标，请分段查看');
+        const frame=parseXYZFrame(lines.slice(row,row+n+2),name);
+        if(frames.length) {
+          const first=frames[0];
+          if(frame.atoms.length!==first.atoms.length)fail('轨迹各帧原子数不一致');
+          if(frame.atoms.some((a,i)=>a.elem!==first.atoms[i].elem))fail('轨迹各帧元素顺序不一致，无法保持原子对应关系');
+        }
+        frames.push(frame);row+=n+2;
+      }catch(e){fail('XYZ 第 '+(frames.length+1)+' 帧（文件第 '+(row+1)+' 行）：'+e.message);}
+    }
+    if(!frames.length)fail('XYZ 没有完整帧');
+    // Keep the existing single-model API, with independent frame snapshots.
+    return {...frames[0],frames,frameIndex:0};
+  }
+  function parsePOSCAR(lines,name) {
+    if(lines.length<8) fail('POSCAR 至少需要八行文件头');
+    const scales=lines[1].trim().split(/\s+/).map(x=>number(x,'POSCAR 缩放因子'));
+    if(scales.length!==1 && scales.length!==3) fail('POSCAR 缩放因子必须是一或三个数');
+    let cell=lines.slice(2,5).map((line,k)=>{
+      const t=line.trim().split(/\s+/); if(t.length<3) fail('POSCAR 晶格行 '+(k+3)+' 不完整');
+      return t.slice(0,3).map(x=>number(x,'POSCAR 晶格'));
+    });
+    validateCell(cell);
+    let axes;
+    if(scales.length===1) {
+      if(scales[0]===0) fail('POSCAR 缩放因子不能为零');
+      const s=scales[0]>0?scales[0]:Math.cbrt(-scales[0]/Math.abs(determinant(cell)));
+      axes=[s,s,s];
+    } else {if(scales.some(x=>x<=0)) fail('POSCAR 三个缩放因子必须为正数'); axes=scales;}
+    cell=cell.map(v=>v.map((x,k)=>x*axes[k])); validateCell(cell);
+    const elemTokens=lines[5].trim().split(/\s+/);
+    if(elemTokens.every(t=>/^\d+$/.test(t))) fail('此文件为未声明元素的 VASP4 POSCAR；请提供 VASP5 元素行');
+    const elems=elemTokens.map(x=>element(x,'POSCAR 元素行'));
+    const counts=lines[6].trim().split(/\s+/).map(x=>count(x,'POSCAR 元素计数'));
+    if(elems.length!==counts.length) fail('POSCAR 元素种类数与计数列数不一致');
+    const n=counts.reduce((a,b)=>a+b,0); if(n<1||n>MAX_ATOMS) fail('POSCAR 总原子数必须为 1–'+MAX_ATOMS);
+    let row=7, selective=false;
+    if(/^s/i.test(lines[row].trim())) {selective=true;row++;}
+    if(row>=lines.length) fail('POSCAR 缺少坐标类型');
+    const mode=lines[row++].trim();
+    if(!/^[dck]/i.test(mode)) fail('POSCAR 坐标类型必须为 Direct 或 Cartesian');
+    const direct=/^d/i.test(mode);
+    if(lines.length<row+n) fail('POSCAR 声明 '+n+' 个原子，但坐标行不足');
+    const atoms=[];
+    elems.forEach((elem,k)=>{
+      for(let i=0;i<counts[k];i++) {
+        const t=lines[row++].trim().split(/\s+/);
+        if(t.length<3) fail('POSCAR 第 '+row+' 行缺少坐标');
+        const p=t.slice(0,3).map(x=>number(x,'POSCAR 第 '+row+' 行坐标'));
+        if(selective && (t.length<6 || !t.slice(3,6).every(x=>/^[tf]$/i.test(x)))) fail('POSCAR Selective dynamics 行需要三个 T/F 标记');
+        atoms.push(atom(elem,direct?cartUnchecked(p,cell):p.map((x,j)=>x*axes[j]),atoms.length));
+      }
+    });
+    const warnings=[];
+    if(selective) warnings.push('已读取 Selective dynamics 坐标；T/F 约束标记不参与结构显示。');
+    if(lines.slice(row).some(s=>s.trim())) warnings.push('坐标后的附加区块（例如速度）未显示。');
+    return finish(name,lines[0].trim(),'POSCAR',atoms,cell,warnings);
+  }
+
+  // Tokenizer follows CIF whitespace, comments, quoted values, and column-one semicolon text.
+  function cifTokens(text) {
+    const tokens=[]; let i=0, lineStart=true;
+    while(i<text.length) {
+      const c=text[i];
+      if(/\s/.test(c)) {if(c==='\n') lineStart=true;else if(c!=='\r') lineStart=false;i++;continue;}
+      if(c==='#') {while(i<text.length&&text[i]!=='\n') i++;continue;}
+      if(c===';'&&lineStart) {
+        const start=++i; let end=-1;
+        while(i<text.length) {if(text[i]==='\n'&&text[i+1]===';'){end=i;i+=2;break;}i++;}
+        if(end<0) fail('CIF 分号文本未闭合');
+        tokens.push({v:text.slice(start,end),q:true}); lineStart=false; continue;
+      }
+      lineStart=false;
+      if(c==='"'||c==="'") {
+        const quote=c,start=++i;
+        while(i<text.length && !(text[i]===quote&&(i+1===text.length||/\s|#/.test(text[i+1])))) i++;
+        if(i===text.length) fail('CIF 引号未闭合');
+        tokens.push({v:text.slice(start,i++),q:true});continue;
+      }
+      const start=i; while(i<text.length&&!/\s/.test(text[i]))i++;
+      tokens.push({v:text.slice(start,i),q:false});
+    }
+    return tokens;
+  }
+  function parseCIF(text,name) {
+    const ts=cifTokens(text), scalar=new Map(), loops=[];
+    const control=t=>t&&!t.q&&(/^(?:loop_|stop_|global_|data_|save_)/i.test(t.v)||t.v.startsWith('_'));
+    let blocks=0;
+    for(let i=0;i<ts.length;) {
+      const t=ts[i++], low=t.v.toLowerCase();
+      if(!t.q&&low.startsWith('data_')) {if(++blocks>1) fail('CIF 包含多个 data_ 数据块；请先导出单一结构');continue;}
+      if(!t.q&&low==='loop_') {
+        const headers=[];while(i<ts.length&&!ts[i].q&&ts[i].v.startsWith('_'))headers.push(ts[i++].v.toLowerCase());
+        if(!headers.length) fail('CIF loop_ 没有列名');
+        const values=[];while(i<ts.length&&!control(ts[i]))values.push(ts[i++].v);
+        if(values.length%headers.length!==0) fail('CIF loop_ 数据列数不完整');
+        const rows=[];for(let k=0;k<values.length;k+=headers.length) rows.push(values.slice(k,k+headers.length));
+        loops.push({headers,rows});continue;
+      }
+      if(!t.q&&t.v.startsWith('_')) {
+        if(i>=ts.length||control(ts[i])) fail('CIF '+t.v+' 缺少值');
+        const value=ts[i++].v;
+        if(scalar.has(low)&&scalar.get(low)!==value) fail('CIF 重复且冲突的数据项 '+t.v);
+        scalar.set(low,value);continue;
+      }
+      if(!t.q && /^save_/i.test(t.v)) fail('暂不支持带 save_ 数据帧的 CIF');
+    }
+    const get=(...keys)=>{for(const k of keys)if(scalar.has(k))return scalar.get(k);return undefined;};
+    const sgNumber=get('_space_group_it_number','_symmetry_int_tables_number');
+    const sgName=get('_space_group_name_h-m_alt','_symmetry_space_group_name_h-m');
+    let explicitP1=false;
+    if(sgNumber!==undefined) {if(number(sgNumber,'CIF 空间群编号')!==1) fail('仅支持 P1 显式坐标 CIF；此文件需要空间群展开，请先用 VESTA 导出完整 P1 结构');explicitP1=true;}
+    if(sgName!==undefined) {if(sgName.replace(/\s/g,'').toLowerCase()!=='p1')fail('仅支持 P1 显式坐标 CIF；不能把非 P1 不对称单元当作完整晶体');explicitP1=true;}
+    const ops=[];
+    for(const loop of loops) {
+      const col=loop.headers.findIndex(h=>['_space_group_symop_operation_xyz','_symmetry_equiv_pos_as_xyz'].includes(h));
+      if(col>=0)ops.push(...loop.rows.map(r=>r[col]));
+    }
+    for(const k of ['_space_group_symop_operation_xyz','_symmetry_equiv_pos_as_xyz'])if(scalar.has(k))ops.push(scalar.get(k));
+    if(ops.length) {
+      if(ops.some(op=>op.replace(/\s/g,'').toLowerCase()!=='x,y,z'))fail('CIF 包含非恒等对称操作；请先展开并导出为 P1');
+      explicitP1=true;
+    }
+    if(!explicitP1) fail('CIF 未明确声明 P1 空间群或恒等对称操作，无法确认坐标为完整晶体');
+    const req=key=>{const v=get(key);if(v===undefined)fail('CIF 缺少 '+key);return number(v,key);};
+    const lengths=['a','b','c'].map(x=>req('_cell_length_'+x));
+    const angles=['alpha','beta','gamma'].map(x=>req('_cell_angle_'+x));
+    if(lengths.some(x=>x<=0)||angles.some(x=>x<=0||x>=180))fail('CIF 晶格长度或角度超出有效范围');
+    const [a,b,c]=lengths,[alpha,beta,gamma]=angles.map(x=>x*Math.PI/180);
+    const cy=c*(Math.cos(alpha)-Math.cos(beta)*Math.cos(gamma))/Math.sin(gamma);
+    const cz2=c*c-(c*Math.cos(beta))**2-cy*cy;
+    if(cz2<=0)fail('CIF 晶格参数无法组成非退化晶胞');
+    const cell=[[a,0,0],[b*Math.cos(gamma),b*Math.sin(gamma),0],[c*Math.cos(beta),cy,Math.sqrt(cz2)]];
+    validateCell(cell);
+    const siteLoops=loops.filter(l=>l.headers.some(h=>h.startsWith('_atom_site_fract_')||h.startsWith('_atom_site_cartn_')));
+    if(siteLoops.length!==1)fail('CIF 需要唯一的原子坐标 loop_');
+    const loop=siteLoops[0], col=h=>loop.headers.indexOf(h);
+    const fcols=['x','y','z'].map(k=>col('_atom_site_fract_'+k)), ccols=['x','y','z'].map(k=>col('_atom_site_cartn_'+k));
+    const fractional=fcols.every(x=>x>=0), cols=fractional?fcols:ccols;
+    if(!cols.every(x=>x>=0))fail('CIF 原子坐标 x/y/z 列不完整');
+    const symbolCol=col('_atom_site_type_symbol'),labelCol=col('_atom_site_label'),occCol=col('_atom_site_occupancy');
+    if(symbolCol<0&&labelCol<0)fail('CIF 缺少原子元素和标签列');
+    const atoms=[],warnings=[];
+    if(occCol<0)warnings.push('CIF 未列出占位率，按显式位点占位率 1 显示。');
+    for(const row of loop.rows) {
+      if(occCol>=0&&Math.abs(number(row[occCol],'CIF 占位率')-1)>1e-8)fail('CIF 含部分占位或空位，不能作为完整有序晶体显示；请先建立确定占位模型');
+      const raw=symbolCol>=0?row[symbolCol]:row[labelCol];
+      const match=symbolCol>=0?raw.match(/^([A-Za-z]{1,2})(?:\d*[+-])?$/):raw.match(/^([A-Z][a-z]?)/);
+      if(!match)fail('CIF 无法从标签识别元素 '+raw);
+      const elem=element(match[1],'CIF 元素'), p=cols.map(k=>number(row[k],'CIF 原子坐标'));
+      atoms.push(atom(elem,fractional?cartUnchecked(p,cell):p,atoms.length,labelCol>=0?row[labelCol]:undefined));
+      if(atoms.length>MAX_ATOMS)fail('CIF 原子数超过上限 '+MAX_ATOMS);
+    }
+    const reported=get('_cell_volume');
+    if(reported!==undefined&&Math.abs(number(reported,'CIF 体积')-cellInfo(cell).volume)>0.01*Math.max(1,cellInfo(cell).volume))warnings.push('CIF 声明体积与晶格参数计算体积差异超过 1%，显示采用晶格参数。');
+    return finish(name,get('_chemical_name_common','_chemical_name_systematic')||name,'CIF',atoms,cell,warnings);
+  }
+  function parse(text,name) {
+    if(typeof text!=='string')fail('输入必须为文本');
+    if(text.length>20*1024*1024)fail('文件超过 20 MiB 解析上限');
+    if(text.includes('\0'))fail('输入含二进制空字节，不能作为结构文本读取');
+    text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+    name=String(name||'untitled');
+    const lines=text.split('\n');
+    if(!text.trim())fail('文件为空');
+    if(/\.cif$/i.test(name)||/^\s*(?:data_|_cell_length_)/im.test(text))return parseCIF(text,name);
+    if(/\.xyz$/i.test(name)||/^\d+$/.test(lines[0].trim()))return parseXYZ(lines,name);
+    return parsePOSCAR(lines,name);
+  }
+
+  function inferBonds(atoms,cell,periodic=true,scale=1.15) {
+    if(!Array.isArray(atoms)||atoms.length>MAX_ATOMS)fail('无效原子列表或原子数过多');
+    if(!Number.isFinite(scale)||scale<=0||scale>3)fail('成键半径倍率必须在 0–3 范围内');
+    atoms.forEach(a=>{element(a.elem,'原子元素');vector([a.x,a.y,a.z],'原子坐标');});
+    const periodicCell=periodic&&cell,dual=periodicCell?dualCell(cell):null;
+    const radii=atoms.map(a=>RADII[a.elem]||1.5), maxRadius=Math.max(0,...radii), cutoff=2*maxRadius*scale;
+    if(atoms.length<2)return [];
+    const coords=atoms.map(a=>[a.x,a.y,a.z]);
+    const grid=new Map(), bonds=[],bins=dual?dual.map(d=>Math.max(1,Math.min(1000000,Math.floor(1/(cutoff*norm(d)))))):null;
+    const positions=coords.map(p=>dual?dual.map(d=>{const f=dot(p,d);return f-Math.floor(f);}):p);
+    const keys=positions.map(p=>p.map((x,k)=>Math.floor(dual?x*bins[k]:x/cutoff)));
+    const key=v=>v.join(',');
+    keys.forEach((v,i)=>{const k=key(v);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i);});
+    for(let i=0;i<atoms.length;i++) {
+      const seenKeys=new Set();
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++) {
+        const offset=[dx,dy,dz],v=keys[i].map((x,k)=>dual?((x+offset[k])%bins[k]+bins[k])%bins[k]:x+offset[k]),k=key(v);
+        if(seenKeys.has(k))continue;seenKeys.add(k);
+        for(const j of grid.get(k)||[]) {
+          if(j<=i)continue;
+          const delta=coords[j].map((x,k)=>x-coords[i][k]);
+          const result=dual?imageUnchecked(delta,cell,dual):{vector:delta,shift:[0,0,0],distance:norm(delta)};
+          const limit=(radii[i]+radii[j])*scale;
+          if(result.distance>0.2&&result.distance<=limit)bonds.push({i,j,...result});
+        }
+      }
+    }
+    return bonds;
+  }
+  return Object.freeze({parse,toCartesian,toFractional,minimumImage,cellInfo,inferBonds,radii:RADII,elements:Object.freeze(SYMBOLS.slice())});
+});
+
+</script>
+
+<script>
+/* Orthographic ball-and-stick renderer. Coordinates and radii are in ångströms.
+ * All camera operations affect the projection only. */
+(function (root) {
+  'use strict';
+  const ID = [1,0,0, 0,1,0, 0,0,1];
+  const mul = (a,b) => a.map((_,i) => {
+    const k=i-i%3,j=i%3;
+    return a[k]*b[j]+a[k+1]*b[3+j]+a[k+2]*b[6+j];
+  });
+  function rotation(axis,angle) {
+    const c=Math.cos(angle),s=Math.sin(angle);
+    if(axis==='x') return [1,0,0, 0,c,-s, 0,s,c];
+    if(axis==='z') return [c,-s,0, s,c,0, 0,0,1];
+    return [c,0,s, 0,1,0, -s,0,c];
+  }
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const remove=(list,item)=>{const i=list.indexOf(item);if(i>=0)list.splice(i,1);};
+  const matches=(a,filter)=>Object.entries(filter||{}).every(([k,v])=>Array.isArray(v)?v.includes(a[k]):a[k]===v);
+  const TAU=Math.PI*2;
+
+  root.createCanvasViewer=function createCanvasViewer(host,opts={}) {
+    const canvas=host.ownerDocument.createElement('canvas');
+    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:grab';
+    canvas.setAttribute('aria-label','三维结构球棍图');
+    host.appendChild(canvas);
+    const g=canvas.getContext('2d',{alpha:false});
+    if(!g){canvas.remove();throw new Error('此浏览器无法创建 Canvas 2D 画布');}
+    const background=opts.backgroundColor||'#ffffff';
+    let models=[],shapes=[],labels=[],hits=[];
+    let width=0,height=0,dpr=0,center=[0,0,0],extent=1;
+    let rot=ID.slice(),magnification=1,pan=[0,0],frame=0,spinAxis=false,spinSpeed=.35,lastTime=0;
+    const listeners=new Set(),pointers=new Map();
+    let gesture=null;
+    function resize() {
+      const w=Math.round(host.clientWidth||host.getBoundingClientRect().width),
+            h=Math.round(host.clientHeight||host.getBoundingClientRect().height);
+      const dp=clamp(root.devicePixelRatio||1,1,3);
+      if(w!==width||h!==height||dp!==dpr){
+        width=Math.max(0,w);height=Math.max(0,h);dpr=dp;
+        canvas.width=Math.max(1,Math.round(width*dp));canvas.height=Math.max(1,Math.round(height*dp));
+      }
+    }
+    function getPose(){return {rotation:rot.slice(),zoom:magnification,pan:pan.slice()};}
+    function applyPose(p){
+      if(!p)return;
+      if(p.rotation?.length===9&&p.rotation.every(Number.isFinite))rot=p.rotation.slice();
+      if(Number.isFinite(p.zoom)&&p.zoom>0)magnification=clamp(p.zoom,.10,32);
+      if(p.pan?.length===2&&p.pan.every(Number.isFinite))pan=p.pan.slice();
+    }
+    function getView(){return {...getPose(),center:center.slice(),extent};}
+    function setView(v){
+      if(!v)return;
+      if(v.center?.length===3&&v.center.every(Number.isFinite))center=v.center.slice();
+      if(Number.isFinite(v.extent)&&v.extent>0)extent=v.extent;
+      applyPose(v);
+    }
+    function emit(){if(listeners.size){const p=getPose();for(const fn of listeners)fn(p);}}
+    function zoom(factor){if(Number.isFinite(factor)&&factor>0){magnification=clamp(magnification*factor,.10,32);emit();}}
+    function rotate(deg,axis){rot=mul(rotation(axis,deg*Math.PI/180),rot);emit();}
+    function scale(){return .46*Math.min(width,height)/extent*magnification;}
+    function project(v,sc){
+      const x=v.x-center[0],y=v.y-center[1],z=v.z-center[2];
+      return {x:width*(.5+pan[0])+sc*(rot[0]*x+rot[1]*y+rot[2]*z),
+              y:height*(.5+pan[1])-sc*(rot[3]*x+rot[4]*y+rot[5]*z),
+              z:rot[6]*x+rot[7]*y+rot[8]*z};
+    }
+    function addModel(){
+      const model={atoms:[],styles:new Map(),callbacks:new Map(),
+        addAtoms(atoms){this.atoms.push(...atoms);},
+        setStyle(filter,style){for(const atom of this.atoms)if(matches(atom,filter))this.styles.set(atom,style.sphere||{});},
+        setClickable(filter,enabled,fn){for(const atom of this.atoms)if(matches(atom,filter)){if(enabled)this.callbacks.set(atom,fn);else this.callbacks.delete(atom);}}
+      };
+      models.push(model);return model;
+    }
+    function zoomTo(){
+      const pts=[];
+      for(const m of models)for(const a of m.atoms)pts.push([a,m.styles.get(a)?.radius||.4]);
+      for(const s of shapes)if(s.type==='line'||s.type==='arrow'||s.type==='cylinder')pts.push([s.start,0],[s.end,0]);
+      if(!pts.length)return;
+      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],axes=['x','y','z'];
+      for(const [a,r] of pts)for(let j=0;j<3;j++){const x=a[axes[j]];lo[j]=Math.min(lo[j],x-r);hi[j]=Math.max(hi[j],x+r);}
+      center=lo.map((l,j)=>(l+hi[j])/2);
+      extent=pts.reduce((max,[a,r])=>Math.max(max,Math.hypot(a.x-center[0],a.y-center[1],a.z-center[2])+r),1.2);
+      magnification=1;pan=[0,0];rot=ID.slice();
+    }
+    function shape(type,spec){const s={...spec,type};shapes.push(s);return s;}
+    function label(text,spec){const l={text,spec};labels.push(l);return l;}
+    function paintAtom(t){
+      const {x,y,r,atom,style}=t;
+      const color=style.color||'#90a5b2';
+      const gr=g.createRadialGradient(x-r*.32,y-r*.37,r*.02,x,y,r);
+      gr.addColorStop(0,'#ffffff');gr.addColorStop(.34,color);gr.addColorStop(.75,color);
+      gr.addColorStop(1,atom.elem==='H'?'#acb9c6':'#526071');
+      g.globalAlpha=t.context?.35:1;
+      g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+      g.strokeStyle='#52607170';g.lineWidth=.8;g.stroke();
+      hits.push(t);
+    }
+    function paintLine(t){
+      const {s,a,b,sc}=t;
+      g.globalAlpha=(s.opacity??1)*(t.context?.32:1);
+      g.strokeStyle=s.color||'#67818f';
+      g.lineWidth=s.type==='line'?s.linewidth||1:Math.max(s.dashed?1.6:.85,(s.radius||.07)*2*sc*(t.context?.70:1));
+      g.setLineDash(s.dashed?[5,4]:[]);g.lineCap=(s.dashed||t.clipped)?'butt':'round';
+      g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+      g.setLineDash([]);
+      if(s.type==='arrow'){
+        const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+        if(len<2)return;
+        const k=Math.min(len*.40,Math.max(4,g.lineWidth*3)),u=dx/len,v=dy/len;
+        g.fillStyle=g.strokeStyle;g.beginPath();g.moveTo(b.x,b.y);
+        g.lineTo(b.x-u*k-v*k*.45,b.y-v*k+u*k*.45);g.lineTo(b.x-u*k+v*k*.45,b.y-v*k-u*k*.45);
+        g.closePath();g.fill();
+      }
+    }
+    function paintHalo(t){
+      const r=t.r;
+      g.globalAlpha=1;g.beginPath();g.arc(t.x,t.y,r,0,TAU);
+      g.strokeStyle='white';g.lineWidth=4;g.stroke();
+      g.strokeStyle=t.s.color||'#008977';g.lineWidth=2;g.stroke();
+    }
+    function paintLabels(sc,atomRadii){
+      // Keep each atom's centre visible. A screen-space grid keeps label placement
+      // inexpensive even when serial numbers are enabled for an entire cell.
+      const grid=new Map(),step=36;
+      function cells(box,cb){for(let i=Math.floor(box.x/step);i<=Math.floor((box.x+box.w)/step);i++)
+        for(let j=Math.floor(box.y/step);j<=Math.floor((box.y+box.h)/step);j++)cb(i+','+j);}
+      function crosses(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+      for(const {text,spec:l} of labels){
+        if(!l.position)continue;
+        const a=project(l.position,sc),size=l.fontSize||12;
+        if(a.x < -45||a.x>width+45||a.y < -40||a.y>height+40)continue;
+        g.font='600 '+size+'px "Microsoft YaHei", "Segoe UI", sans-serif';g.textBaseline='middle';
+        const w=g.measureText(text).width+8,h=size+6;
+        const r=atomRadii.get(posKey(l.position))||2;
+        const right=a.x+r+3,left=a.x-r-w-3,top=a.y-r-h-1,bottom=a.y+r+1;
+        const places=[[right,a.y-h/2],[left,a.y-h/2],[a.x-w/2,top],[a.x-w/2,bottom],[right,top],[left,bottom]];
+        let best,bestScore=Infinity;
+        for(const [x,y] of places){
+          const box={x,y,w,h};let score=(x<1||y<1||x+w>width-1||y+h>height-1)?100:0;
+          cells(box,key=>{for(const b of grid.get(key)||[])if(crosses(b,box))score++;});
+          if(score<bestScore){best=box;bestScore=score;if(!score)break;}
+        }
+        if(!best)continue;
+        cells(best,key=>{if(!grid.has(key))grid.set(key,[]);grid.get(key).push(best);});
+        const x=best.x+4,y=best.y+h/2;
+        if(l.showBackground!==false&&l.backgroundColor){
+          g.globalAlpha=l.backgroundOpacity??.9;g.fillStyle=l.backgroundColor;g.fillRect(best.x,best.y,w,h);
+        }
+        g.globalAlpha=1;g.lineJoin='round';
+        if(!l.backgroundColor||l.showBackground===false){
+          g.lineWidth=3;g.strokeStyle='#fffffff0';g.strokeText(text,x,y);
+        }
+        g.fillStyle=l.fontColor||'#193345';g.fillText(text,x,y);
+      }
+    }
+    // The periodic-cell transform can change an endpoint's last floating-point digits.
+    const posKey=p=>Math.round(p.x*1e6)+','+Math.round(p.y*1e6)+','+Math.round(p.z*1e6);
+    const bondPiece=s=>s&&(s.type==='cylinder'||(s.type==='line'&&s.linewidth>1));
+    function terminal(piece,side,neighbour,discs){
+      const key=posKey(piece[side]),direct=discs.get(key);
+      if(direct)return direct;
+      if(!bondPiece(neighbour)||piece.type!==neighbour.type||!!piece.dashed!==!!neighbour.dashed)return null;
+      const other=side==='start'?'end':'start';
+      // A bond may be emitted as two coloured halves. Follow the shared midpoint
+      // but never cross a periodic cut: its two cell-face positions are distinct.
+      if(key!==posKey(neighbour[other]))return null;
+      const disc=discs.get(posKey(neighbour[side]));if(!disc)return null;
+      const a=piece.start,b=piece.end,c=neighbour.start,d=neighbour.end;
+      const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z,vx=d.x-c.x,vy=d.y-c.y,vz=d.z-c.z;
+      return ux*vx+uy*vy+uz*vz >= .999999*Math.hypot(ux,uy,uz)*Math.hypot(vx,vy,vz)?disc:null;
+    }
+    function clipBond(a,b,atStart,atEnd){
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+      if(len<.05)return null;
+      const ux=dx/len,uy=dy/len;
+      const along=p=>(p.x-a.x)*ux+(p.y-a.y)*uy;
+      let start=0,end=len;
+      if(atStart)start=Math.max(start,along(atStart)+atStart.r-.25);
+      if(atEnd)end=Math.min(end,along(atEnd)-atEnd.r+.25);
+      if(end<=start)return null;
+      const p=d=>({x:a.x+ux*d,y:a.y+uy*d,z:a.z+(b.z-a.z)*d/len});
+      return [p(start),p(end),start>0||end<len];
+    }
+    function render(){
+      resize();if(width<1||height<1){hits=[];return;}
+      g.setTransform(dpr,0,0,dpr,0,0);
+      g.globalAlpha=1;g.fillStyle=background;g.fillRect(0,0,width,height);
+      const sc=scale(),tasks=[],halo=[],atomRadii=new Map(),discs=new Map();
+      hits=[];
+      for(const m of models)for(const atom of m.atoms){
+        const style=m.styles.get(atom)||{},context=!!atom.context;
+        const p=project(atom,sc),r=Math.max(.75,(style.radius||.4)*sc*(context?.75:1));
+        if(p.x+r<0||p.y+r<0||p.x-r>width||p.y-r>height)continue;
+        const disc={...p,r,context,style,atom,click:m.callbacks.get(atom),kind:1};
+        const key=posKey(atom);atomRadii.set(key,r);discs.set(key,disc);tasks.push(disc);
+      }
+      for(let i=0;i<shapes.length;i++){
+        const s=shapes[i];
+        if(s.type==='sphere'){
+          const p=project(s.center,sc),r=Math.max(4,(s.radius||.5)*sc,(atomRadii.get(posKey(s.center))||0)+2);
+          halo.push({...p,r,s});continue;
+        }
+        let a=project(s.start,sc),b=project(s.end,sc),clipped=false;
+        if(bondPiece(s)){
+          const range=clipBond(a,b,terminal(s,'start',shapes[i-1],discs),terminal(s,'end',shapes[i+1],discs));
+          if(!range)continue;
+          [a,b,clipped]=range;
+        }
+        tasks.push({s,a,b,sc,clipped,context:!!s.context,z:(a.z+b.z)/2,kind:0});
+      }
+      // The programme that supplied the 12/6 view deliberately draws the faded
+      // pore wall first, then uses depth order within each of the two groups.
+      tasks.sort((a,b)=>Number(b.context)-Number(a.context)||a.z-b.z||a.kind-b.kind);
+      for(const t of tasks){if(t.kind===1)paintAtom(t);else paintLine(t);}
+      for(const t of halo)paintHalo(t);
+      g.globalAlpha=1;paintLabels(sc,atomRadii);g.globalAlpha=1;
+    }
+    function pointOf(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+    function hit(p){
+      for(let i=hits.length-1;i>=0;i--){const a=hits[i];if(a.click&&Math.hypot(a.x-p.x,a.y-p.y)<=a.r+1)return a;}
+      return null;
+    }
+    const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+    function baseline(moved){
+      const points=[...pointers.values()];
+      gesture=points.length?{initial:points[0],last:points[0],moved:!!moved}:null;
+      if(points.length>1){
+        gesture.moved=true;gesture.distance=Math.max(1,Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y));
+        gesture.mid=mid(points[0],points[1]);
+      }
+    }
+    canvas.addEventListener('contextmenu',e=>e.preventDefault());
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.button!==0&&e.button!==1&&e.button!==2)return;
+      e.preventDefault();canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pointOf(e));
+      baseline(pointers.size>1||e.button!==0);gesture.pan=!!(e.ctrlKey||e.shiftKey||e.button!==0);canvas.style.cursor='grabbing';
+    });
+    canvas.addEventListener('pointermove',e=>{
+      const q=pointOf(e);
+      if(!pointers.has(e.pointerId)){
+        if(!pointers.size){const a=hit(q);canvas.style.cursor=a?'pointer':'grab';canvas.title=a?a.atom.elem+' #'+(a.atom.serial??(a.atom.index+1)):'';}
+        return;
+      }
+      if(!gesture)return;
+      pointers.set(e.pointerId,q);
+      if(pointers.size>1){
+        const [a,b]=[...pointers.values()],m=mid(a,b),d=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+        if(gesture.mid){magnification=clamp(magnification*d/gesture.distance,.10,32);pan[0]+=(m.x-gesture.mid.x)/Math.max(width,1);pan[1]+=(m.y-gesture.mid.y)/Math.max(height,1);}
+        gesture.mid=m;gesture.distance=d;gesture.moved=true;
+      }else{
+        if(!gesture.moved&&Math.hypot(q.x-gesture.initial.x,q.y-gesture.initial.y)<3)return;
+        const dx=q.x-gesture.last.x,dy=q.y-gesture.last.y;gesture.moved=true;
+        if(gesture.pan||e.ctrlKey||e.shiftKey){pan[0]+=dx/Math.max(width,1);pan[1]+=dy/Math.max(height,1);}
+        else rot=mul(mul(rotation('x',dy*.011),rotation('y',dx*.011)),rot);
+        gesture.last=q;
+      }
+      emit();render();
+    });
+    function release(e,allowClick){
+      if(!pointers.has(e.pointerId))return;
+      const p=pointOf(e),click=!!(allowClick&&gesture&&!gesture.moved&&Math.hypot(p.x-gesture.initial.x,p.y-gesture.initial.y)<4);
+      pointers.delete(e.pointerId);baseline(true);
+      if(!pointers.size)canvas.style.cursor='grab';
+      if(click){const a=hit(p);if(a)a.click(a.atom);}
+    }
+    canvas.addEventListener('pointerup',e=>release(e,true));
+    canvas.addEventListener('pointercancel',e=>release(e,false));
+    canvas.addEventListener('lostpointercapture',e=>release(e,false));
+    function spin(axis,speed=.35){
+      if(frame)root.cancelAnimationFrame(frame);frame=0;lastTime=0;spinAxis=axis;spinSpeed=speed;
+      if(!axis)return;
+      function tick(time){
+        if(!spinAxis)return;
+        if(lastTime){const dt=clamp(time-lastTime,0,80);rot=mul(rotation(spinAxis,dt*.0016*spinSpeed),rot);emit();render();}
+        lastTime=time;frame=root.requestAnimationFrame(tick);
+      }
+      frame=root.requestAnimationFrame(tick);
+    }
+    return {canvas,addModel,addLine:s=>shape('line',s),addCylinder:s=>shape('cylinder',s),addArrow:s=>shape('arrow',s),
+      addSphere:s=>shape('sphere',s),addLabel:label,removeShape:s=>remove(shapes,s),removeLabel:l=>remove(labels,l),
+      removeAllShapes(){shapes=[];},removeAllModels(){models=[];hits=[];},removeAllLabels(){labels=[];},
+      getView,setView,getPose,setPose(p){applyPose(p);render();},onViewChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
+      zoomTo,zoom,rotate,spin,resetOrientation(){rot=ID.slice();emit();render();},resize,render,
+      pngURI(){render();return canvas.toDataURL('image/png');},
+      dispose(){spin(false);listeners.clear();pointers.clear();canvas.remove();}
+    };
+  };
+})(window);
+
+</script>
+<script>
+(function (root) {
+  'use strict';
+  // Shared by the standalone viewer and report galleries.
+  root.StructureControls = function ({element, getModel, getViewer, getReferenceViewer, onFrame}) {
+    const $ = id => element.querySelector('#'+id);
+    let timer=null,playing=false;
+    const frameCount = () => (getModel()?.frames||[]).length;
+    const usable = () => !!getViewer()&&frameCount()>1&&!['unavailable','render-error'].includes(getModel()?.previewStatus);
+    function refresh() {
+      const model=getModel(),n=frameCount(),index=model?.frameIndex||0;
+      $('trajectory-controls').hidden=n<2;
+      $('frame-counter').textContent=`第 ${n?index+1:0} / ${n} 帧`;
+      $('frame-slider').max=String(Math.max(0,n-1));$('frame-slider').value=String(index);
+      $('frame-slider').setAttribute('aria-valuetext',`第 ${index+1} 帧，共 ${n} 帧`);
+      $('play-trajectory').textContent=playing?'Ⅱ 暂停':'▶ 播放';
+      $('play-trajectory').setAttribute('aria-pressed',String(playing));
+      for(const id of ['play-trajectory','frame-slider','playback-speed','loop-trajectory'])$(id).disabled=!usable();
+      $('previous-frame').disabled=!usable()||index===0;
+      $('next-frame').disabled=!usable()||index>=n-1;
+    }
+    function pause() {playing=false;clearTimeout(timer);timer=null;refresh();}
+    function apply(index) {
+      const model=getModel(),frame=model?.frames?.[index];
+      if(!frame)return;
+      Object.assign(model,{atoms:frame.atoms,cell:frame.cell,title:frame.title,warnings:frame.warnings,frameIndex:index});
+    }
+    function seek(index) {
+      if(!usable()||!Number.isFinite(index))return;
+      apply(Math.max(0,Math.min(frameCount()-1,Math.trunc(index))));
+      onFrame();refresh();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      const speed=Number($('playback-speed').value)||2;
+      timer=setTimeout(()=>{
+        timer=null;if(!playing||!usable()){pause();return;}
+        let next=(getModel().frameIndex||0)+1;
+        if(next>=frameCount()) {if(!$('loop-trajectory').checked){pause();return;}next=0;}
+        seek(next);
+        if(!usable()||(!$('loop-trajectory').checked&&next===frameCount()-1)){pause();return;}
+        if(playing)schedule();
+      },1000/Math.max(1,Math.min(10,speed)));
+    }
+    $('play-trajectory').addEventListener('click',()=>{
+      if(playing){pause();return;}if(!usable())return;
+      if(getModel().frameIndex===frameCount()-1)seek(0);
+      if(!usable())return;
+      playing=true;refresh();schedule();
+    });
+    $('previous-frame').addEventListener('click',()=>{pause();seek((getModel()?.frameIndex||0)-1);});
+    $('next-frame').addEventListener('click',()=>{pause();seek((getModel()?.frameIndex||0)+1);});
+    $('frame-slider').addEventListener('input',()=>{const index=Number($('frame-slider').value);pause();seek(index);});
+    $('playback-speed').addEventListener('change',()=>{if(playing)schedule();});
+    function wheel(event,viewer) {
+      event.preventDefault();event.stopImmediatePropagation();
+      if(!viewer||!getModel()?.atoms?.length)return;
+      let delta=Number(event.deltaY);
+      if(!Number.isFinite(delta))delta=event.wheelDelta!==undefined?-event.wheelDelta:Number(event.detail)*16;
+      else if(event.deltaMode===1)delta*=16;
+      else if(event.deltaMode===2)delta*=400;
+      if(!Number.isFinite(delta)||delta===0)return;
+      viewer.zoom(Math.exp(-Math.max(-120,Math.min(120,delta))*0.0015));
+      viewer.render();
+    }
+    for(const [id,lookup] of [['viewer',getViewer],['viewer-compare',getReferenceViewer]])for(const type of ['wheel','mousewheel','DOMMouseScroll']){
+      $(id).addEventListener(type,e=>wheel(e,lookup()),{capture:true,passive:false});
+    }
+    window.addEventListener('pagehide',pause);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+    $('viewer').addEventListener('contextlost',pause,true);
+    return {pause,refresh,reset(){pause();apply(0);refresh();}};
+  };
+})(window);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const core = window.StructureCore;
+  const root = document.getElementById('structure-atelier-1023');
+  const $ = id => root.querySelector('#'+id);
+  const palette = {Si:'#d5b371',Al:'#9c7cb3',O:'#d84346',Cu:'#ce7543',N:'#3673de',H:'#f7f8fc',C:'#8d9fae',S:'#e3cf80',P:'#d99a6c',F:'#9dcca7',Cl:'#8bc59c',Fe:'#cc9983',Zn:'#afa6d3'};
+  const radius = {Si:.30,Al:.32,O:.30,Cu:.44,N:.32,H:.19,C:.38};
+  const state = {files:[],active:0,style:'ball',bonds:true,cell:true,periodic:true,labels:false,scale:1,focus:false,spin:false,mute:true,compare:false,reference:0,referenceFrame:0};
+  let player;
+  let viewer, toastTimer, right = null, syncing = false, probePane;
+  const pane = () => ({viewer:null,model:null,atoms:[],selected:[],marks:[],tag:null,local:false,cache:null});
+  const left=pane();
+  probePane=left;
+  const silicate = model => !!model && model.atoms.some(a=>a.elem==='Cu') && model.atoms.some(a=>a.elem==='Si'||a.elem==='Al') && model.atoms.some(a=>a.elem==='O');
+  const color = elem => palette[elem] || '#aab9c5';
+  const point = a => Array.isArray(a) ? {x:a[0],y:a[1],z:a[2]} : {x:a.x,y:a.y,z:a.z};
+  const vec = a => [a.x,a.y,a.z];
+  const add = (a,b) => a.map((v,i)=>v+b[i]);
+  const mul = (a,s) => a.map(v=>v*s);
+  const length = a => Math.hypot(...a);
+  const active = () => state.files[state.active];
+  const counts = model => model.atoms.reduce((acc,a)=>(acc[a.elem]=(acc[a.elem]||0)+1,acc),{});
+  function toast(message) { $('toast').textContent=message; $('toast').hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').hidden=true,6500); }
+  function error(message) { if(player)player.pause(); $('viewer-error').textContent=message; $('viewer-error').hidden=false; $('status').textContent='结构显示未完成'; }
+  function create(tag, cls, text) { const node=document.createElement(tag); if(cls)node.className=cls; if(text!==undefined)node.textContent=text; return node; }
+
+  function fileButtons() {
+    const list=$('file-list'); list.replaceChildren();
+    state.files.forEach((file,index)=>{
+      const button=create('button','file-card'+(index===state.active?' active':'')); button.type='button'; button.setAttribute('aria-pressed',String(index===state.active));
+      button.title=file.displayName||file.name; const badge=create('span','file-type',file.format==='POSCAR'?'VASP':file.format==='CIF'?'CIF':'XYZ');
+      const meta=create('span'); meta.append(create('strong','',file.displayName||file.name),create('small','',`${file.atoms.length} 个原子${file.frames?.length>1?` · ${file.frames.length} 帧`:``} · ${file.cell?'含晶胞':'无晶胞'}`)); button.append(badge,meta);
+      button.addEventListener('click',()=>load(index)); list.append(button);
+    }); $('file-count').textContent=String(state.files.length).padStart(2,'0');
+  }
+  function updateMetadata() {
+    const model=active(), comp=counts(model); $('model-name').textContent=model.displayName||model.name; $('format-tag').textContent=model.format; $('atom-count').textContent=model.atoms.length;
+    $('source-format').textContent=model.format; $('source-title').textContent=model.title||'文件未提供标题';
+    $('composition').replaceChildren(); $('legend').replaceChildren();
+    Object.entries(comp).forEach(([elem,n])=>{
+      const formula=create('span','',elem); formula.append(create('sub','',n)); $('composition').append(formula);
+      const item=create('span'); const dot=create('span','swatch'); dot.style.background=color(elem); item.append(dot,document.createTextNode(elem),create('small','',n)); $('legend').append(item);
+    });
+    const container=$('cell-info'); container.replaceChildren();
+    if(model.cell) {
+      const info=core.cellInfo(model.cell);
+      ['a','b','c','α','β','γ'].forEach((label,i)=>{const item=create('div','cell-item'); item.append(create('span','',label),create('b','',(i<3?info.lengths[i]:info.angles[i-3]).toFixed(i<3?4:2)));container.append(item);});
+      const volume=create('div','cell-volume');volume.append(create('span','','晶胞体积'),create('b','',`${info.volume.toFixed(2)} Å³`));container.append(volume);
+    } else container.append(create('div','no-cell','文件没有晶胞信息。按笛卡尔坐标显示，周期距离与晶胞边界不可用。'));
+    $('show-cell').disabled=!model.cell; $('periodic').disabled=!model.cell; $('show-cell').checked=!!model.cell&&state.cell; $('periodic').checked=!!model.cell&&state.periodic;
+    $('focus-cu').disabled=!model.atoms.some(a=>a.elem==='Cu'); $('focus-cu').setAttribute('aria-pressed',String(state.focus));
+    const notes=[...(model.warnings||[])];
+    $('source-warnings').replaceChildren(...notes.map(note=>create('div','',note)));
+    const candidate=/UNRELAXED|CONSTRUCTED CANDIDATE/i.test(model.title||'');
+    let notice=candidate?'未松弛的构建候选 · 来自源文件标题，不代表几何优化已收敛。':'几何结构预览 · 文件名与渲染结果不能证明计算收敛。';
+    if(!model.cell) notice+=' 此文件无晶胞，按非周期结构显示。';
+    $('notice').textContent=notice;
+  }
+  function displayGeometry(model, local) {
+    const cu=model.atoms.find(a=>a.elem==='Cu');
+    if(local&&cu) return model.atoms.map(a=>{
+      const delta=[a.x-cu.x,a.y-cu.y,a.z-cu.z];
+      const d=model.cell&&state.periodic?core.minimumImage(delta,model.cell).vector:delta;
+      return {...a,x:cu.x+d[0],y:cu.y+d[1],z:cu.z+d[2],sourceIndex:a.index};
+    }).filter(a=>length([a.x-cu.x,a.y-cu.y,a.z-cu.z])<=5.3);
+    return model.atoms.map(a=>{
+      let p=vec(a);
+      if(state.periodic&&model.cell) {const f=core.toFractional(p,model.cell).map(v=>v-Math.floor(v));p=core.toCartesian(f,model.cell);}
+      return {...a,x:p[0],y:p[1],z:p[2],sourceIndex:a.index};
+    });
+  }
+  // Split a minimum-image segment at cell faces and at the two-colour midpoint.
+  // Each segment is translated into the displayed cell; no long bond crosses the box.
+  function splitPeriodic(start,delta,cell) {
+    const a=core.toFractional(start,cell), d=core.toFractional(delta,cell), cuts=[0,.5,1];
+    for(let k=0;k<3;k++) if(Math.abs(d[k])>1e-12) {
+      const low=Math.min(a[k],a[k]+d[k]), high=Math.max(a[k],a[k]+d[k]);
+      for(let n=Math.ceil(low);n<=Math.floor(high);n++){const t=(n-a[k])/d[k];if(t>1e-9&&t<1-1e-9)cuts.push(t);}
+    }
+    cuts.sort((a,b)=>a-b); const unique=cuts.filter((v,i)=>!i||v-cuts[i-1]>1e-9), result=[];
+    for(let k=0;k<unique.length-1;k++) {
+      const t0=unique[k],t1=unique[k+1],mid=(t0+t1)/2, offset=a.map((v,i)=>Math.floor(v+d[i]*mid));
+      const p=t=>core.toCartesian(a.map((v,i)=>v+d[i]*t-offset[i]),cell);
+      result.push({start:p(t0),end:p(t1),first:mid<.5});
+    } return result;
+  }
+  function normalSegments(a,delta) {return [{start:a,end:add(a,mul(delta,.5)),first:true},{start:add(a,mul(delta,.5)),end:add(a,delta),first:false}];}
+  function drawCell(viewer,cell) {
+    const v=[];for(let i=0;i<8;i++)v.push(core.toCartesian([i&1,(i>>1)&1,(i>>2)&1],cell));
+    for(let i=0;i<8;i++)for(let j=0;j<3;j++)if(!(i&(1<<j))) viewer.addLine({start:point(v[i]),end:point(v[i|(1<<j)]),color:'#768b9c',linewidth:1,context:true});
+    ['a','b','c'].forEach((axis,i)=>{const end=mul(cell[i],.23);const c=['#9b632b','#398764','#426f9d'][i];viewer.addArrow({start:{x:0,y:0,z:0},end:point(end),radius:.035,radiusRatio:2,color:c});viewer.addLabel(axis,{position:point(mul(end,1.12)),fontSize:11,fontColor:c,showBackground:false,inFront:true});});
+  }
+  function referenceModel() {
+    const file=state.files[state.reference];
+    if(!file)return null;
+    const frame=file.frames?.[state.referenceFrame];
+    return frame?{...file,...frame,frameIndex:state.referenceFrame}:file;
+  }
+  function compareOptions() {
+    const select=$('compare-file');
+    select.replaceChildren(...state.files.map((f,i)=>{const o=create('option','',f.displayName||f.name);o.value=String(i);return o;}));
+    select.value=String(state.reference);
+  }
+  function refreshReference() {
+    const model=referenceModel(),n=model?.frames?.length||1;
+    $('compare-frame-wrap').hidden=n<2;
+    $('compare-frame').max=String(n-1);$('compare-frame').value=String(state.referenceFrame);
+    $('compare-frame-counter').textContent=`第 ${state.referenceFrame+1} / ${n} 帧`;
+    $('compare-caption').textContent=model?`${model.displayName||model.name} · ${model.atoms.length} 原子${n>1?' · 固定帧 '+(state.referenceFrame+1):''}`:'';
+  }
+  // Classify only for display. O atoms with a Cu, N, H or other non-framework
+  // neighbour stay vivid. Atom identities, coordinates and reported distances never change.
+  function framework(atoms,bonds) {
+    const tetra=e=>e==='Si'||e==='Al', mask=atoms.map(a=>tetra(a.elem));
+    const linked=new Set(),activeO=new Set();
+    for(const b of bonds)for(const [i,j] of [[b.i,b.j],[b.j,b.i]]){
+      if(atoms[i].elem!=='O')continue;
+      if(tetra(atoms[j].elem))linked.add(i);
+      else if(atoms[j].elem!=='O')activeO.add(i);
+    }
+    for(const i of linked)if(!activeO.has(i))mask[i]=true;
+    return mask;
+  }
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit=a=>mul(a,1/length(a));
+  function copperBasis(model,axial=false) {
+    const cu=model.atoms.find(a=>a.elem==='Cu');if(!cu)return null;
+    const dirs=model.atoms.filter(a=>a.elem==='N').map(a=>{
+      const d=[a.x-cu.x,a.y-cu.y,a.z-cu.z];return model.cell&&state.periodic?core.minimumImage(d,model.cell).vector:d;
+    }).filter(d=>length(d)>1e-6).sort((a,b)=>length(a)-length(b));
+    if(!dirs.length||(!axial&&(dirs.length<2||length(dirs[1])>5.3)))return null;
+    const direction=unit(dirs[0]),normal=dirs[1]&&cross(unit(dirs[1]),direction);
+    if(!axial){
+      if(!normal||length(normal)<.05)return null;
+      const z=unit(normal),x=unit(cross(direction,z));return [...x,...direction,...z];
+    }
+    const up=Math.abs(direction[1])<.85?[0,1,0]:[1,0,0],x=unit(cross(up,direction)),y=cross(direction,x);
+    return [...x,...y,...direction];
+  }
+  function geometry(panel,model,local) {
+    const cache=panel.cache;
+    if(cache&&cache.source===model.atoms&&cache.periodic===state.periodic&&cache.local===local)return cache;
+    const atoms=displayGeometry(model,local),pbc=!!model.cell&&state.periodic&&!local;
+    const bonds=core.inferBonds(atoms,pbc?model.cell:null,pbc,1.15);
+    let mask=[];
+    if(silicate(model)){
+      if(!local)mask=framework(atoms,bonds);
+      else{
+        // Keep a wall oxygen classified consistently when its tetrahedral neighbour
+        // lies just outside the 5.3 Å display cut.
+        const all=framework(model.atoms,core.inferBonds(model.atoms,model.cell,!!model.cell&&state.periodic));
+        mask=atoms.map(a=>all[a.sourceIndex]);
+      }
+    }
+    return panel.cache={source:model.atoms,periodic:state.periodic,local,atoms,bonds,mask,pbc};
+  }
+  function renderPane(panel,model,fit) {
+    const v=panel.viewer;
+    panel.model=model; panel.local=state.focus&&model.atoms.some(a=>a.elem==='Cu');
+    const {atoms,bonds,mask,pbc}=geometry(panel,model,panel.local);
+    panel.atoms=atoms;
+    const shade=state.mute&&state.style!=='space', ctx=i=>!!(shade&&mask[i]);
+    v.removeAllModels();v.removeAllShapes();v.removeAllLabels();panel.marks=[];panel.tag=null;
+    const model3=v.addModel();
+    model3.addAtoms(atoms.map((a,i)=>({...a,index:i,serial:a.sourceIndex+1,context:ctx(i)})));
+    for(const elem of new Set(atoms.map(a=>a.elem))){
+      const r=(state.style==='space'?(elem==='H'?.65:elem==='Cu'?1.20:1.12):state.style==='wire'?.095:radius[elem]||.4)*state.scale;
+      model3.setStyle({elem},{sphere:{radius:r,color:color(elem)}});
+    }
+    model3.setClickable({},true,a=>selectAtom(panel,a.sourceIndex));
+    if(state.bonds&&state.style!=='space')for(const bond of bonds){
+      const {i,j}=bond,context=ctx(i)||ctx(j),a=atoms[i];
+      const segments=pbc?splitPeriodic(vec(a),bond.vector,model.cell):normalSegments(vec(a),bond.vector);
+      for(const seg of segments){
+        const s={start:point(seg.start),end:point(seg.end),color:context?'#8b9ea9':'#67818f',context};
+        if(state.style==='wire')v.addLine({...s,linewidth:1.5});
+        else v.addCylinder({...s,radius:(context?.034:.061)*state.scale});
+      }
+    }
+    if(model.cell&&state.cell&&!panel.local)drawCell(v,model.cell);
+    if(state.labels)for(const a of atoms)v.addLabel(`${a.elem}${a.sourceIndex+1}`,{position:point(a),fontSize:10,fontColor:'#193345',showBackground:true,backgroundColor:'#ffffff',backgroundOpacity:.85});
+    if(fit){
+      v.zoomTo();panel.fitExtent=v.getView().extent;
+      const basis=panel.local&&panel===left?copperBasis(model):null;
+      if(basis)v.setPose({...v.getPose(),rotation:basis});
+      else{v.rotate(20,'x');v.rotate(-20,'y');}
+    }
+    // A moving atom can leave the displayed neighbourhood during a trajectory.
+    panel.selected=panel.selected.filter(i=>atoms.some(a=>a.sourceIndex===i));
+    drawSelection(panel);v.render();
+    return bonds.length;
+  }
+  function syncPose(src,dst) {
+    if(!state.compare||syncing||!dst?.viewer)return;
+    syncing=true;
+    try{dst.viewer.setPose(src.viewer.getPose());}finally{syncing=false;}
+  }
+  function restoreExtent(panel,value=panel.fitExtent){
+    const v=panel.viewer,view=v.getView();
+    if(!Number.isFinite(value)||value<=0||view.extent===value)return;
+    v.setView({...view,extent:value});v.render();
+  }
+  function renderReference(fit=false) {
+    if(!state.compare||!right)return;
+    syncing=true;
+    try{renderPane(right,referenceModel(),fit);}finally{syncing=false;}
+    if(fit){const extent=Math.max(left.fitExtent,right.fitExtent);restoreExtent(left,extent);restoreExtent(right,extent);}
+    syncPose(left,right);refreshReference();
+  }
+  function draw(fit=false,refreshRight=true) {
+    if(!viewer||!active())return;
+    try {
+      $('viewer-error').hidden=true;const model=active();
+      const n=renderPane(left,model,fit);
+      if(refreshRight)renderReference(fit);
+      $('along-cu-n').disabled=!model.atoms.some(a=>a.elem==='Cu')||!model.atoms.some(a=>a.elem==='N');
+      $('mute-framework').disabled=state.style==='space'||(!silicate(model)&&!(state.compare&&silicate(referenceModel())));
+      $('show-cell').disabled=!(model.cell&&!left.local)&&!(state.compare&&right?.model?.cell&&!right.local);
+      if(player)player.refresh();
+      $('view-caption').textContent=left.local?`Cu 周围 5.3 Å · ${left.atoms.length} 原子 · ${model.cell&&state.periodic?'周期展开':'非周期'}`:model.cell?(state.periodic?'周期晶胞视图':'源坐标视图'):'非周期坐标视图';
+      $('view-caption').title=left.local?'以第一个 Cu 为中心按原子距离截取。跨过 5.3 Å 边界的分子可能只显示一部分。':'';
+      $('status').textContent=`已读取 ${model.displayName||model.name} · ${model.atoms.length} 原子`;
+      $('geometry-status').textContent=state.bonds&&state.style!=='space'?`${n} 条距离推断连线${left.cache.pbc?' · 周期边界已连接':''}`:'几何预览';
+      $('focus-cu').setAttribute('aria-pressed',String(state.focus));$('focus-cu').textContent=state.focus?'返回全结构':'Cu 局部视图';
+    }catch(e){error(`无法完成显示：${e.message}`);console.error(e);}
+  }
+  function selectAtom(panel,index) {
+    // The probe always reports two atoms from one file and one frame.
+    const old=probePane;
+    if(old!==panel){old.selected=[];drawSelection(old);old.viewer.render();probePane=panel;}
+    if(panel.selected.includes(index))panel.selected=panel.selected.filter(i=>i!==index);
+    else{if(panel.selected.length===2)panel.selected=[];panel.selected.push(index);}
+    drawSelection(panel);panel.viewer.render();
+  }
+  function drawSelection(panel) {
+    const v=panel.viewer,model=panel.model;if(!model)return;
+    if(panel.tag)v.removeLabel(panel.tag);panel.tag=null;
+    panel.marks.forEach(s=>v.removeShape(s));panel.marks=[];
+    if(panel!==probePane)return;
+    const box=$('selection');box.replaceChildren();
+    if(!panel.selected.length){box.textContent='点击结构中的原子，查看坐标；再选一个原子，读取距离。';return;}
+    if(state.compare)box.append(create('strong','',`${panel===left?'当前结构':'参考结构'} · ${model.displayName||model.name}`));
+    const selected=panel.selected.map(i=>model.atoms[i]);
+    for(const a of selected){
+      box.append(create('div','',`${a.elem} #${a.index+1}   (${a.x.toFixed(4)}, ${a.y.toFixed(4)}, ${a.z.toFixed(4)}) Å`));
+      const display=panel.atoms.find(v=>v.sourceIndex===a.index);
+      if(display)panel.marks.push(v.addSphere({center:point(display),radius:((state.style==='space'?(a.elem==='H'?.65:a.elem==='Cu'?1.20:1.12):state.style==='wire'?.095:radius[a.elem]||.4)*state.scale)+.10,color:'#008977',opacity:.6}));
+    }
+    if(selected.length!==2)return;
+    const [a,b]=selected,raw=[b.x-a.x,b.y-a.y,b.z-a.z],da=panel.atoms.find(v=>v.sourceIndex===a.index),db=panel.atoms.find(v=>v.sourceIndex===b.index);
+    const periodic=!!model.cell&&state.periodic,local=panel.local&&da&&db;
+    const delta=local?[db.x-da.x,db.y-da.y,db.z-da.z]:raw;
+    const info=periodic&&!local?core.minimumImage(raw,model.cell):{vector:delta,distance:length(delta)};
+    const label=local?'  局部显示像直距':periodic?'  最小镜像距离（周期边界）':'  直接距离（非周期）';
+    const line=create('div');line.append(create('strong','',`${info.distance.toFixed(4)} Å`),document.createTextNode(label));box.append(line);
+    if(local&&periodic){const mic=core.minimumImage(raw,model.cell).distance;if(Math.abs(mic-info.distance)>1e-6)box.append(create('div','',`最小镜像距离另为 ${mic.toFixed(4)} Å`));}
+    if(!da||!db)return;
+    const segments=periodic&&!local?splitPeriodic(vec(da),info.vector,model.cell):normalSegments(vec(da),info.vector);
+    for(const seg of segments)panel.marks.push(v.addCylinder({start:point(seg.start),end:point(seg.end),radius:.035,color:'#008977',dashed:true}));
+    let mid=add(vec(da),mul(info.vector,.5));if(periodic&&!local)mid=core.toCartesian(core.toFractional(mid,model.cell).map(v=>v-Math.floor(v)),model.cell);
+    panel.tag=v.addLabel(`${info.distance.toFixed(3)} Å`,{position:point(mid),fontSize:13,fontColor:'#006e60',showBackground:true,backgroundColor:'#ffffff',backgroundOpacity:.98});
+  }
+  function showWorkspace(ready) {
+    if(ready)$('workbench').classList.remove('is-empty');else $('workbench').classList.add('is-empty');
+    $('empty-state').hidden=ready;
+    for(const id of ['export-image','focus-cu','compare-toggle','mute-framework','show-bonds','show-cell','periodic','show-labels','atom-scale','spin','reset-view','clear-selection']){
+      $(id).disabled=!ready;
+    }
+    for(const selector of ['[data-style]','[data-preset]'])for(const b of root.querySelectorAll(selector))b.disabled=!ready;
+  }
+  function load(index) {
+    if(player)player.pause();state.active=index;if(player)player.reset();showWorkspace(true);state.focus=false;left.selected=[];probePane=left;
+    if(right)right.selected=[];fileButtons();compareOptions();updateMetadata();draw(true);
+  }
+  async function importFiles(files) {
+    if(!files.length)return;let last=-1;
+    for(const file of files){
+      try{
+        const limit=/\.xyz$/i.test(file.name)?20:4;if(file.size>limit*1024*1024)throw new Error('文件超过 '+limit+' MB，请分段查看。');
+        if(state.files.length>=30)throw new Error('当前工作集最多保留 30 个文件，请刷新后开启新工作集。');
+        const model=core.parse(await file.text(),file.name);if(model.atoms.length>2000)throw new Error('此轻量预览限制为 2000 个原子。');
+        const copies=state.files.filter(f=>f.name===model.name);
+        if(copies.length){copies[0].displayName=copies[0].displayName||copies[0].name+' (1)';model.displayName=model.name+' ('+(copies.length+1)+')';}
+        state.files.push(model);last=state.files.length-1;
+      }catch(e){toast(`${file.name}：${e.message}`);}
+    }if(last>=0)load(last);$('file-input').value='';
+  }
+  function init() {
+    if(!core){error('结构解析组件未加载。请重新打开完整 HTML。');return;}
+    try{viewer=window.createCanvasViewer($('viewer'));left.viewer=viewer;}
+    catch(e){error('无法创建本地 Canvas 画布。'+e.message);return;}
+    player=window.StructureControls({element:root,getModel:active,getViewer:()=>viewer,getReferenceViewer:()=>state.compare&&right?.viewer,onFrame:()=>{updateMetadata();draw(false,false);}});
+    viewer.onViewChange(()=>syncPose(left,right));
+    const watchSize=(v,node)=>new ResizeObserver(()=>{v.resize();v.render();}).observe(node);
+    watchSize(viewer,$('viewer'));
+    showWorkspace(false);fileButtons();player.refresh();
+    $('empty-import').addEventListener('click',()=>$('file-input').click());
+    function setCompare(){
+      state.compare=!state.compare;
+      $('compare-pane').hidden=!state.compare;
+      $('compare-toggle').setAttribute('aria-pressed',String(state.compare));
+      $('compare-toggle').setAttribute('aria-expanded',String(state.compare));
+      if(state.compare)$('view-grid').classList.add('comparing');else $('view-grid').classList.remove('comparing');
+      if(state.compare){
+        if(!right){
+          right=pane();right.viewer=window.createCanvasViewer($('viewer-compare'));
+          right.viewer.onViewChange(()=>syncPose(right,left));watchSize(right.viewer,$('viewer-compare'));
+        }
+        const file=active();
+        if(file.frames?.length>1){state.reference=state.active;state.referenceFrame=file.frameIndex===0?file.frames.length-1:0;}
+        else{if(state.reference===state.active)state.reference=(state.active+1)%state.files.length;state.referenceFrame=0;}
+        right.selected=[];compareOptions();renderReference(true);
+      }else{
+        if(right)right.selected=[];
+        probePane=left;restoreExtent(left);
+      }
+      draw(false,false);
+    }
+    $('compare-toggle').addEventListener('click',setCompare);
+    $('compare-file').addEventListener('change',()=>{state.reference=Number($('compare-file').value);state.referenceFrame=0;right.selected=[];renderReference(true);draw(false,false);});
+    $('compare-frame').addEventListener('input',()=>{state.referenceFrame=Number($('compare-frame').value);renderReference(false);});
+    root.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+      if(b.dataset.preset==='cu-n'){
+        const basis=copperBasis(active(),true);
+        if(basis){viewer.setPose({...viewer.getPose(),rotation:basis});syncPose(left,right);}
+        return;
+      }
+      viewer.resetOrientation();if(b.dataset.preset==='side')viewer.rotate(90,'y');
+      if(b.dataset.preset==='top')viewer.rotate(90,'x');viewer.render();
+    }));
+    root.querySelectorAll('[data-style]').forEach(button=>button.addEventListener('click',()=>{state.style=button.dataset.style;root.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));draw();}));
+    const toggles={'show-bonds':'bonds','show-cell':'cell','periodic':'periodic','show-labels':'labels','mute-framework':'mute'};
+    for(const [id,key] of Object.entries(toggles))$(id).addEventListener('change',()=>{state[key]=$(id).checked;draw();});
+    $('atom-scale').addEventListener('input',()=>{state.scale=Number($('atom-scale').value);$('scale-value').textContent=state.scale.toFixed(1)+'×';draw();});
+    $('focus-cu').addEventListener('click',()=>{state.focus=!state.focus;left.selected=[];if(right)right.selected=[];draw(true);});
+    $('reset-view').addEventListener('click',()=>{state.focus=false;draw(true);});
+    $('clear-selection').addEventListener('click',()=>{probePane.selected=[];drawSelection(probePane);probePane.viewer.render();});
+    $('spin').addEventListener('click',()=>{state.spin=!state.spin;viewer.spin(state.spin?'y':false,.35);$('spin').setAttribute('aria-pressed',String(state.spin));});
+    $('export-image').addEventListener('click',()=>{
+      try{
+        viewer.render();const a=document.createElement('a'),name=active().name.replace(/[^\p{L}\p{N}_-]/gu,'_');
+        if(state.compare){
+          right.viewer.render();const c1=viewer.canvas,c2=right.viewer.canvas,dp=c1.width/Math.max(1,c1.clientWidth),head=Math.round(44*dp);
+          const out=document.createElement('canvas');out.width=c1.width+c2.width;out.height=Math.max(c1.height,c2.height)+head;
+          const g=out.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,out.width,out.height);g.drawImage(c1,0,head);g.drawImage(c2,c1.width,head);
+          g.fillStyle='#193345';g.font='600 '+(15*dp)+'px sans-serif';g.textBaseline='middle';
+          for(const [i,m] of [active(),referenceModel()].entries()){
+            const frame=m.frames?.length>1?' · 第 '+(m.frameIndex+1)+' 帧':'';
+            g.fillText((i?'参考结构  ':'当前结构  ')+(m.displayName||m.name)+frame,i*c1.width+12*dp,head/2,(i?c2:c1).width-24*dp);
+          }
+          g.fillStyle='#dce5e9';g.fillRect(c1.width-1,0,2,out.height);
+          a.href=out.toDataURL('image/png');a.download=name+'-compare.png';
+        }else{a.href=viewer.pngURI();a.download=name+(active().frames?.length>1?'-frame-'+(active().frameIndex+1):'')+'-structure.png';}
+        a.click();
+      }catch(e){toast('导出失败：'+e.message);}
+    });
+    $('file-input').addEventListener('change',e=>importFiles([...e.target.files]));
+    $('drop-zone').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file-input').click();}});
+    const drop=$('drop-zone');['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('dragging');}));
+    ['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('dragging');}));drop.addEventListener('drop',e=>importFiles([...e.dataTransfer.files]));
+    root.addEventListener('dragover',e=>e.preventDefault());root.addEventListener('drop',e=>{e.preventDefault();if(!drop.contains(e.target))importFiles([...e.dataTransfer.files]);});
+    for(const id of ['viewer','viewer-compare'])$(id).addEventListener('contextlost',()=>error('画布已中断，请重新打开页面。'),true);
+    window.addEventListener('pagehide',()=>viewer.spin(false));
+  }
+  init();
+
+  const entries = [{"id":"o50-a","name":"CONTCAR","displayName":"O50 · A","role":"final","status":"converged","jobId":"O50-A","sourcePath":"o50-a.vasp","sourceHref":"o50-a.vasp","evidence":"最大原子力 0.018261 eV/Å。未独立验证一阶鞍点和两端连通性。","notes":["坐标后的附加区块（例如速度）未显示。"],"text":"O50 A | geometric guess | Dimer axis    \n   1.00000000000000     \n    13.6750001900000004    0.0000000000000000    0.0000000000000000\n    -6.8375000950000002   11.8428975612970007    0.0000000000000000\n     0.0000000000000000    0.0000000000000000   14.7670002000000000\n   Si   Al   O    Cu   N    H \n    34     2    73     1     2     3\nDirect\n  0.8340027513417403  0.3929284439015985  0.1281404655294108\n  0.4927598856366902  0.7286100719734084  0.4594918984527784\n  0.1636289413561574  0.0550240017518238  0.8042986447405845\n  0.4967242442758735  0.2743393991934231  0.2520885473128128\n  0.1686025311116713  0.6053310945316376  0.5864364695940846\n  0.8300377090878770  0.9321553677299957  0.9267100437482989\n  0.7227467094777995  0.7221053801348822  0.2534795039311784\n  0.3843146968168284  0.0548515938849851  0.5867013336356443\n  0.0580502830831930  0.3890829056359439  0.9169312934755488\n  0.0591397459322901  0.1688338912867681  0.1364311686046758\n  0.7377254688392942  0.4881235349761032  0.4624366970914652\n  0.3939906511986307  0.8296942499398948  0.7975016719738440\n  0.2677575988256720  0.4950625455985673  0.2517158127399376\n  0.9275565704076860  0.8361391452579572  0.5894458247350061\n  0.6029941227233794  0.1616292089797264  0.9201268191034013\n  0.2746646874885406  0.2752754751629367  0.2518925613573484\n  0.9398810078919055  0.6131192823690617  0.5848918163477028\n  0.6030445770449964  0.9343540388752610  0.9220866827455161\n  0.5037430081200720  0.7288359525803909  0.2555815130977224\n  0.1598560849898412  0.0593792330556766  0.5898293962870351\n  0.8313566757583832  0.3909895602077665  0.9175648936314252\n  0.8299647554293437  0.9382544830427404  0.1383453435943428\n  0.5053176060111837  0.2731357412702528  0.4649804529848620\n  0.1662154432445349  0.5994395343665745  0.7929786379469177\n  0.7255291402110265  0.5025603264691870  0.2494153824296944\n  0.4018506820239913  0.8341586741572996  0.5874396499045256\n  0.0585048180030807  0.1629958916331896  0.9237267303043120\n  0.6060816923575615  0.1648550115327455  0.1309536633557957\n  0.2551662368579551  0.5013519552833945  0.4550754848532614\n  0.9385953748280347  0.8293197209344052  0.8051957580131780\n  0.5993003564670988  0.9356461730331649  0.1343035111247808\n  0.9338653134573133  0.6009078436634796  0.7933588196641150\n  0.0630101166596794  0.3985641310307880  0.1300321034735713\n  0.3922110196204116  0.0588307371195986  0.7971520416171469\n  0.2878056451171538  0.2865624224619254  0.4717606107928385\n  0.7091719754617319  0.7077210439914926  0.4745377140664537\n  0.7390985325785514  0.2603929574788034  0.1416687035972862\n  0.3641722902100058  0.6268832886313375  0.4523746737307347\n  0.0666195576760427  0.9266571007187534  0.8298951579943603\n  0.5939927297367057  0.4059366369992118  0.2386625895558188\n  0.2766017003875053  0.7288968023838309  0.5664403536825987\n  0.9297433038491780  0.0610688704574318  0.9064634325694049\n  0.7276354769284519  0.9646145435509508  0.1550070721258490\n  0.4329200854252102  0.3324239151361791  0.4960804668112087\n  0.0622330071382849  0.6248754367516802  0.8027669948507602\n  0.5958792196591058  0.6944418366183167  0.2222930288838601\n  0.2523404960858637  0.0171253173184722  0.5719285547798699\n  0.9295549104677384  0.3605642032577910  0.8959165434083739\n  0.0337470036342539  0.2714030814944502  0.1563803169793149\n  0.6954012102783422  0.5727996425421676  0.5072873188481594\n  0.3645469612655565  0.9298223579864795  0.8132590444520561\n  0.3031672871697093  0.4028515099754146  0.2214597825043508\n  0.9556786914110247  0.7357703162692344  0.5618959556519206\n  0.6341439323706558  0.0634612732072446  0.8992896218123632\n  0.8071275335579440  0.4731604696060366  0.1908530134949548\n  0.4963946519805635  0.8246628441998056  0.5264329540840962\n  0.1481698472216837  0.1447671080116989  0.8653647007224405\n  0.5267971843421806  0.1930009948852580  0.1934901386807569\n  0.1611793605112332  0.5088271873434799  0.5173966353286313\n  0.8477833841528700  0.8430587186197491  0.8665373118609716\n  0.5077715681294653  0.8273257849791670  0.1918612634352604\n  0.1950946435487453  0.1746333992700435  0.5377605045517913\n  0.8452705875498405  0.4924802125157473  0.8521217356189517\n  0.8165253373583120  0.8382784255890736  0.2046526718117974\n  0.4688982854264647  0.1592667019581982  0.5226494379320497\n  0.1475262740571964  0.4959274425442505  0.8571576927109171\n  0.1626200585794161  0.1822668934846091  0.1978054429017436\n  0.8516331816545240  0.5151315458431929  0.5163075960408094\n  0.4960303716107358  0.8450337338361599  0.8623098330502631\n  0.1742667612267322  0.4933058938132250  0.1829664533795508\n  0.8113064718549178  0.8107617064714147  0.5422831583342229\n  0.4997638537782404  0.1466385456136363  0.8569724953796903\n  0.9561306099960636  0.4124535144692507  0.1584010546714272\n  0.5658001526549448  0.6720671428778694  0.5003998526014638\n  0.2852892936883825  0.0693728544872392  0.8298608027427125\n  0.3784102264036321  0.2586926470985689  0.2160697391499324\n  0.0584742876605083  0.6172597772701862  0.5735756870716148\n  0.7104188224790585  0.9202640831670483  0.8970034990097426\n  0.5884830721444441  0.0440739428613954  0.1632016459082297\n  0.2985163416758470  0.4202014616741755  0.5005183364142219\n  0.9261293797147515  0.7079657374466641  0.8304040339167769\n  0.7419613820239284  0.6214359017333928  0.2140331608556688\n  0.4036220716782667  0.9499740829106198  0.5625672418853266\n  0.0683057350714282  0.2802596272573737  0.8895006297432965\n  0.9477107483618795  0.0508447519301314  0.1620260282151901\n  0.6396201566437325  0.3602508290993116  0.4865178848878701\n  0.2823649370165762  0.7109495123269307  0.8224045702748268\n  0.3777872037611923  0.6203580777652343  0.2511739467889070\n  0.0354921762306399  0.9565602632932571  0.5598698490647450\n  0.7104161714473765  0.2825851008099137  0.8939235995115911\n  0.8367138700206637  0.4290883359922464  0.0224956203985397\n  0.5355193150458690  0.7797645760761885  0.3589530115913854\n  0.1571584707353904  0.0808939024478372  0.6986077288652712\n  0.8288567454741469  0.9013486302409406  0.0331280185303239\n  0.4897808572381481  0.2398952289695641  0.3583167634060498\n  0.1749647877457665  0.5651970876548833  0.6889195818956341\n  0.2583418348696302  0.2591646978030508  0.3587175892989808\n  0.8908195433854192  0.5752266736676723  0.6880503589788949\n  0.5692941244635594  0.9063964635080621  0.0278651045503309\n  0.7351648347976090  0.7292246575498788  0.3612274519860532\n  0.4217836865886128  0.0949372850305527  0.6913805320978361\n  0.0883469480391400  0.4213539228972447  0.0225128131045662\n  0.0909412364743807  0.1702873977082457  0.0300348707970377\n  0.7619383887329449  0.5111240492553125  0.3559409839507378\n  0.4330124355776228  0.8311016856544750  0.6932211824154187\n  0.5681179173265921  0.1588728062433462  0.0255934037713822\n  0.2095613437552444  0.4636299575716671  0.3526936419346585\n  0.9107141686041402  0.8329104705976266  0.6993540554672070\n  0.5324871620035178  0.5865796865983662  0.7267764024295126\n  0.4559232146457265  0.5110551771682140  0.5524333885209999\n  0.5209627535549108  0.5218088523599735  0.6667023246397880\n  0.6210237301448783  0.4980026261822023  0.6621971377335565\n  0.5875549934270822  0.4120041860338938  0.6591613295043627\n  0.6649946600737737  0.5396410805913643  0.5867707212676425\n  0.6717637375152204  0.5321265340698234  0.7181119542011803\n \n  0.31078714E-02 -0.14482599E-02  0.10460182E-02\n  0.16659191E-02 -0.34405048E-02  0.34563262E-02\n  0.99504349E-03  0.91394196E-03  0.44600154E-03\n -0.21599121E-02 -0.87306488E-02 -0.38048951E-02\n  0.12469907E-01 -0.12616794E-02 -0.10340257E-02\n -0.80327091E-03 -0.13650574E-02  0.41422895E-03\n -0.48413244E-03 -0.18957135E-02  0.10173254E-02\n  0.24190880E-02 -0.81283160E-02  0.55022843E-02\n  0.60451122E-03  0.16090753E-03 -0.10789342E-02\n  0.59452614E-03  0.68097571E-03 -0.12188685E-02\n  0.74012862E-01 -0.92023831E-01  0.28934454E-02\n  0.18790034E-02 -0.18507939E-02 -0.82044114E-03\n -0.15519064E-02 -0.53879372E-03  0.23950315E-02\n  0.12592712E-01  0.74930328E-02  0.11530942E-01\n -0.14305958E-03 -0.74020276E-03 -0.29029419E-02\n -0.40020830E-02  0.43150981E-03  0.26615453E-02\n  0.19546927E-01  0.13159273E-01  0.23962413E-01\n -0.16219562E-03 -0.13660382E-02 -0.26369192E-02\n -0.71757665E-02  0.13391562E-02  0.40592052E-02\n  0.33115136E-02  0.63788183E-02  0.45369944E-03\n -0.14366041E-02  0.11104020E-03  0.18993974E-02\n -0.32451271E-03  0.15318069E-02  0.74293391E-04\n -0.19822069E-01 -0.37085114E-01 -0.59050178E-02\n  0.27576136E-02  0.40918628E-03  0.20804624E-03\n -0.10783232E-01  0.18933733E-02 -0.10561442E-01\n  0.41734075E-02 -0.26312895E-02  0.13781154E-02\n  0.80512056E-04  0.76955172E-04 -0.11040398E-02\n  0.12624509E-02 -0.25240948E-02 -0.43524935E-02\n  0.86856001E-02 -0.37342757E-02  0.24675633E-02\n -0.73819988E-03 -0.11687313E-02  0.50632941E-02\n  0.31428782E-04 -0.71575680E-03 -0.25318154E-02\n -0.26277690E-03 -0.91377166E-03  0.67079552E-02\n  0.24522047E-02  0.16484370E-03 -0.89642237E-03\n  0.32452748E-03 -0.10094789E-02  0.10476978E-02\n -0.64199898E-02  0.80307009E-02  0.22633646E-02\n -0.82067921E-01  0.79838389E-01  0.13007591E-01\n -0.25956828E-02  0.22885288E-02  0.48294808E-02\n  0.69703768E-03  0.43318049E-03 -0.41347141E-02\n  0.62328682E-04 -0.29263115E-03 -0.13117984E-02\n  0.26106165E-02 -0.12723285E-02  0.12951752E-01\n -0.29215997E-02  0.23739319E-02  0.31249644E-03\n -0.27492695E-03 -0.82959666E-03  0.36398323E-02\n  0.63010860E-03 -0.16801241E-02  0.35120282E-02\n  0.52866852E-02 -0.35012177E-01 -0.30514554E-01\n -0.28622403E-03 -0.71893833E-03 -0.16628782E-02\n  0.32126739E-02  0.13458160E-02  0.15223721E-01\n  0.89350626E-03 -0.29973345E-03 -0.10447785E-02\n -0.14881704E-02 -0.33806944E-03  0.55969499E-02\n -0.18390455E-02 -0.11710846E-02  0.10583514E-02\n  0.13126641E-02 -0.54596968E-01  0.18847159E+00\n  0.20073675E-03 -0.66779612E-03  0.69364801E-03\n -0.37049617E-03  0.20506424E-05 -0.38039894E-03\n -0.10841325E-01 -0.11056550E-01 -0.10365500E-01\n  0.17693559E-02  0.90309129E-03  0.16747726E-02\n  0.78733317E-02 -0.60993716E-02  0.31269855E-01\n -0.32075474E-02  0.28214990E-02 -0.50833387E-02\n -0.77601263E-03 -0.16872308E-02  0.63855995E-03\n  0.10916836E-02  0.20261321E-02 -0.55208240E-02\n -0.34383111E-02  0.30074218E-02 -0.71066681E-02\n  0.19640198E-02  0.22331492E-02  0.26312126E-02\n  0.22435829E-02 -0.11684111E-02 -0.34903462E-02\n -0.32169256E-02 -0.37997892E-02 -0.56556371E-02\n  0.21367070E-02 -0.29320794E-04  0.37685914E-02\n -0.31155766E-02  0.32018868E-02  0.16842300E-01\n  0.18095584E-01 -0.15780948E-01 -0.10739077E-02\n -0.33484284E-02  0.63969019E-04  0.11817316E-02\n  0.82984320E-03 -0.61405569E-03 -0.21802932E-02\n  0.63346860E-02  0.78785513E-02  0.84152992E-02\n -0.27512028E-02  0.22467115E-02  0.24592833E-02\n  0.80256990E-05  0.36902664E-03 -0.16303112E-02\n  0.16401536E-01 -0.50242195E-02  0.91405141E-03\n  0.20766028E-03 -0.15407362E-02  0.10570265E-02\n  0.72747175E-05  0.13626623E-02  0.32362792E-02\n  0.10696363E-01  0.36384201E-01 -0.19551226E-01\n  0.56111391E-04 -0.16579165E-02  0.80214748E-04\n -0.25989055E-03  0.26477904E-02  0.73566721E-03\n  0.58906060E-02  0.95337461E-04 -0.97129102E-02\n  0.53576567E-03  0.28936859E-02  0.36552171E-02\n  0.20751709E-02  0.61222322E-03  0.20250971E-02\n -0.18991415E-01 -0.17058375E-01 -0.50624255E-02\n  0.31604420E-02  0.13231244E-02 -0.73167654E-03\n  0.39577380E-02  0.26241928E-02 -0.43270457E-02\n -0.38020344E-03 -0.45021292E-02 -0.10504985E-02\n -0.23076855E-02 -0.13490801E-02  0.90433926E-03\n  0.10685574E-02 -0.11199903E-02  0.27033587E-02\n -0.30399589E-02 -0.22787912E-01  0.19034669E-02\n -0.38391652E-02  0.18135981E-02  0.67613009E-03\n  0.18908605E-02 -0.11723260E-02 -0.62106668E-02\n  0.48132410E-02 -0.13231185E-02 -0.34178340E-02\n  0.11650057E-02 -0.11337554E-03  0.42934630E-02\n -0.53361922E-02  0.34683391E-02  0.62424825E-02\n -0.47679660E-02  0.40897757E-02 -0.26472002E-02\n -0.18366108E-02 -0.42860068E-02 -0.41912657E-03\n  0.14477261E-02 -0.33595472E-02  0.39146582E-02\n  0.26209357E-01 -0.74446704E-02 -0.86711519E-02\n -0.69083385E-02 -0.19026454E-02 -0.23693826E-03\n -0.61452640E-03 -0.72027528E-02 -0.13357598E-02\n  0.67194140E-02 -0.20356105E-02  0.95033116E-03\n  0.59955494E-03  0.21927377E-02 -0.13529752E-03\n  0.44497845E-01 -0.65127286E-01  0.16646918E-01\n  0.42526052E-03 -0.22657377E-02  0.65490385E-03\n -0.23086841E-02 -0.95867316E-03  0.35885572E-03\n -0.10356242E-02 -0.68891896E-03  0.12393480E-03\n -0.71758023E-01  0.56520565E-01  0.36910054E-01\n -0.27899733E-02  0.41603619E-02  0.31507527E-03\n  0.11857635E-02  0.22539476E-03 -0.70907690E-03\n -0.55950897E-02  0.54904050E-02 -0.23372851E-02\n  0.54462885E-02  0.52120596E-03  0.56711557E-03\n  0.90843673E-01 -0.57253372E-02  0.20282865E-01\n -0.44322558E-01 -0.69910812E-01  0.14502006E+00\n  0.29167681E+00 -0.38446881E-01  0.18877245E-01\n -0.22014849E+00 -0.17822294E-02  0.14709209E+00\n -0.98788053E-01  0.15347167E-01 -0.35096105E-02\n  0.72533860E-01  0.31721691E+00 -0.74908314E+00\n -0.12989513E+00 -0.34324771E-01  0.11988493E+00\n","error":"","sha256":"092522ef46ba20badb9395edd42d5fb37b150e898530159aada1f4d49f6ede5f","resolvedFrame":null,"previewStatus":"ready","atomCount":115,"frameCount":1,"format":"POSCAR","hasCell":true,"parserWarnings":["坐标后的附加区块（例如速度）未显示。"],"science":"已收敛"},{"id":"o50-c","name":"POSCAR","displayName":"O50 · C","role":"final","status":"converged","jobId":"O50-C3","sourcePath":"o50-c.vasp","sourceHref":"o50-c.vasp","evidence":"最大原子力 0.018200 eV/Å。未独立验证一阶鞍点和两端连通性。","notes":[],"text":"o50_refine | O50-C3 | accepted center frame 6\n 1.0000000000000000\n    13.6750001900000004    0.0000000000000000    0.0000000000000000\n    -6.8375000950000002   11.8428975612970007    0.0000000000000000\n     0.0000000000000000    0.0000000000000000   14.7670002000000000\n Si  Al  O   Cu  N   H  \n  34   2  73   1   2   3\nCartesian\n8.7185678020384003 4.6550005492171218 1.8976429037681035\n1.7560411534676228 8.6247451013561811 6.7884276450572907\n1.8565361188991747 0.66270208325613666 11.87864267391803\n4.9230451048132506 3.2514620120792652 3.7163823423721349\n-1.8329421231935152 7.1723795144612632 8.6559685659445762\n4.9820926148204387 11.029845392619825 13.686683835365784\n4.9485736671045784 8.5533287751234397 3.7477794591120293\n4.8788196276509197 0.6490733840739118 8.6666561245945619\n-1.8694573934270757 4.6075289148929732 13.536129040723651\n-0.34475886947419526 1.999288185260667 2.0110793673043319\n6.7507898641514243 5.7771584631600854 6.8321621981209244\n-0.29458023853826837 9.8231066957956106 11.779987359844421\n0.27496673977483393 5.8641308953980555 3.7155331669501677\n6.9685012690957251 9.8993121623102986 8.7104078385058301\n7.1484001967572457 1.9146229354307265 13.58544649893936\n1.8740146495919709 3.259946744264397 3.7129368812241847\n8.6568346658681481 7.2551343675527367 8.6460848481409815\n1.8561549620233533 11.066800209778107 13.616857755516126\n1.90735861302161 8.6305439498485992 3.7765843847468443\n1.7803542375085952 0.69921485417257134 8.7110011860407575\n8.6848905995217649 4.6350515323718096 13.553064672915784\n4.9394090689429513 11.114784424959479 2.0444152760717196\n5.0401073345365637 3.2368014619071137 6.862704813885923\n-1.8182782257577836 7.0977797660438569 11.707949078449694\n6.4937974287512921 5.9541600867896003 3.6827791433153467\n-0.21707261302354011 9.8759255505477626 8.6686251818403299\n-0.32332792110686098 1.9264862251902257 13.630735081466787\n7.1663035673855005 1.9520137107266313 1.9402889637717156\n0.058553337120421052 5.9337776771946329 6.7198176316467562\n7.1673949346833146 9.8256208612153646 11.897709100577528\n1.7975852809768758 11.081121532515365 1.981226738313983\n8.6630967851199951 7.1171400331952119 11.718772215955557\n-1.856365207981985 4.7223108630128863 1.9139305294613687\n4.9585977038517859 0.69591445898218518 11.774608731751551\n1.9718858900563949 3.3882154110582192 6.9579360365602199\n4.8593231062060163 8.3810879858285663 7.0106905364017207\n8.3241227105938709 3.0888690513061436 2.117125132862939\n0.69456234194430555 7.4188639243887264 6.6855460423303805\n-5.4399927122274008 10.991877026272638 12.269988075408524\n5.3627130542689603 4.8057758689298957 3.5051980459500625\n-1.216405943762783 8.6385288127764746 8.3383957822336221\n12.303161629370592 0.70850266386913896 13.365100923033374\n3.3569765194969765 11.424558409135029 2.2731931730175154\n3.6415646559274091 3.9415766421275475 7.3091564230652804\n-3.4170404667622192 7.3847725920864606 11.844437668827572\n3.4034464478413655 8.2218826167589381 3.2891862175599016\n3.3335249273128604 0.19455076373770538 8.4546714532774647\n10.238357380469601 4.2864250074005232 13.238187625572694\n-1.3852643085100278 3.2192747756343416 2.3118635933995022\n5.5939382873065124 6.7831628071949996 7.4901441699590272\n-1.3832354440067909 11.008130323796042 12.012501317099726\n1.3866810015420057 4.7699338262593667 3.2673097518572516\n8.0385031784865895 8.7090984615688409 8.3056105636420288\n8.2500554598596914 0.75630568434647083 13.274928991904533\n7.8196198607505556 5.6198298256594574 2.8259963779279\n1.1478757517831024 9.761391711366489 7.7782754190271479\n1.0348884897629722 1.7343297535745255 12.773670851601651\n5.8773807557502407 2.2756749837605863 2.8504876276725648\n-1.2799666004673962 6.0255261000729279 7.6378318798655638\n5.8261875079541552 9.9650518678356157 12.800869100973607\n1.2937589394890425 9.7961988788461056 2.8318523940463165\n1.4792547853472888 2.0620022171796029 7.9361128242753587\n8.1810296308074903 5.8436763194549792 12.595519169568338\n5.4317858263574816 9.9304677473775609 3.0265517990441513\n5.3067872450014786 1.8875237272135339 7.7167349005522112\n-1.3672662303422896 5.8630934287168017 12.644953865097525\n0.98996696020051911 2.1578738021952959 2.9010756749192397\n8.122849865747348 6.0970898152081059 7.6292189073417127\n1.0040825914173159 10.0170131039397 12.724004269164533\n-0.99051540211152922 5.8482551639442208 2.6986601157242238\n5.5514991883407925 9.5965984449811614 8.0168585413006763\n5.8329306905608247 1.7280350297654006 12.663250272922344\n10.260323038795704 4.883754583661517 2.323838467774106\n3.1427371065311807 7.9557843433039279 7.3896529030013074\n3.4234506857694775 0.82877658320992964 12.253658817701625\n3.4093187100938898 3.0740631002359353 3.1919975070254103\n-3.4239928168050908 7.2980567396800744 8.4896315217562837\n3.4234045907233002 10.886849789846506 13.264754559749161\n7.7522738292479119 0.52305490378508612 2.4202655306770064\n1.2027566295495573 4.9682354689340444 7.3891366006859638\n7.8469098056529596 8.3977429335957243 12.26647469708962\n5.9026477032678093 7.3629448004267886 3.1666470226099634\n-0.97233926144665206 11.255627567067993 8.3056729767936801\n-1.0059896405824369 3.3071756655241265 13.126075209208569\n12.611894172578884 0.60628696795226544 2.4047976502946771\n6.2805658239627666 4.2647996414963396 7.1940804216554559\n-1.0034361168542429 8.4182691055412331 12.166613583031795\n0.92686820929170199 7.3461460189222283 3.7093893440146601\n-6.0547201063721516 11.324423710084002 8.2689717305717743\n7.7800211299146635 3.3493144679611047 13.188145844135223\n8.4875026586346252 5.0713955594683453 0.3378861378879125\n1.9882795438462475 9.2326458104364217 5.3037300329338013\n1.5921940212120418 0.95922571360919062 10.315932090956899\n5.1928140558823763 10.680771080598406 0.49253730557426317\n5.0701492582620471 2.8496891897678687 5.2864369030252227\n-1.4482647744198238 6.7151416583732617 10.169427680838206\n1.7521347111695402 3.0613270579590481 5.2890487505363142\n8.2361706937536283 6.8076427759490477 10.167967789803152\n1.5683515702529645 10.740312668697243 0.41039526295059264\n5.0702173421172452 8.6389732792252794 5.3385919997214089\n5.1216332811766696 1.1233890307886636 10.212425500156998\n-1.6574433082267934 4.9887756702894341 0.32631407363201631\n0.060932763510495327 2.0089431951878227 0.43544137444215214\n6.9242633150498456 6.043483201900024 5.2589320984606474\n0.21250081567319512 9.8255226812389118 10.234918568636498\n6.7049857100656487 1.8848429903637614 0.3796409420068102\n-0.30662221465462869 5.4922004019780593 5.2061151897624649\n6.765312837673962 9.8673185228210105 10.333739140245306\n3.2664127103138521 6.9544555460406272 10.718328116875123\n2.7452491406921689 6.0404029914160517 8.1495321063466033\n3.5566714352185982 6.1778900022229815 9.8411008701940119\n5.0895947702739104 5.9049036085031625 9.7790952988883468\n5.2288519057803242 4.8879447497223651 9.7363701597304022\n5.4059266827567276 6.396341532392861 8.6643522323578726\n5.5479411830838821 6.3151340268463558 10.603255885774592\n","error":"","sha256":"8b14c5ccac9b46657fd16d584c3d2344f0a9d0cbace366fcdacc8d8651733424","resolvedFrame":null,"previewStatus":"ready","atomCount":115,"frameCount":1,"format":"POSCAR","hasCell":true,"parserWarnings":[],"science":"已收敛"},{"id":"o74-a","name":"CONTCAR","displayName":"O74 · A","role":"final","status":"converged","jobId":"O74-A","sourcePath":"o74-a.vasp","sourceHref":"o74-a.vasp","evidence":"最大原子力 0.017413 eV/Å。未独立验证一阶鞍点和两端连通性。","notes":["坐标后的附加区块（例如速度）未显示。"],"text":"NO-first H113 to O74 | AI collaborative \n   1.00000000000000     \n    13.6750001900000004    0.0000000000000000    0.0000000000000000\n    -6.8375000950000002   11.8428975612970007    0.0000000000000000\n     0.0000000000000000    0.0000000000000000   14.7670002000000000\n   Si   Al   O    Cu   N    H \n    34     2    73     1     2     3\nDirect\n  0.8340093427184009  0.3917640936159115  0.1346832644501573\n  0.5049866673936493  0.7511555742220488  0.4586040282534107\n  0.1684463337331211  0.0581105187818860  0.8081009167019612\n  0.4977089753987156  0.2714458271255712  0.2549907659252894\n  0.1651305159557321  0.6006747477915141  0.5881705726679131\n  0.8365081520978186  0.9438717399077696  0.9201630495727257\n  0.7243876526955111  0.7238832113600185  0.2463484452892039\n  0.3877056354839820  0.0649783115945827  0.5907034146748666\n  0.0666717087303060  0.3968409279789640  0.9244710523924333\n  0.0591105160424077  0.1673289003200634  0.1380896303560532\n  0.7241697014345618  0.4993950466447366  0.4661244639139545\n  0.3995588533867963  0.8319961209907302  0.7931824400672433\n  0.2718396556513849  0.4959490346198310  0.2592193207466690\n  0.9434770352233828  0.8347606927186696  0.5937745180598624\n  0.6072291758331511  0.1685851502369452  0.9206494036224659\n  0.2755117569336808  0.2736134501745180  0.2540638133389927\n  0.9448840616585696  0.6131771534707858  0.5913500332653781\n  0.6083544991705048  0.9397347116640850  0.9172186256759873\n  0.5040319865548265  0.7307495282215406  0.2513234305912889\n  0.1627441598838477  0.0689393581961911  0.5931675320946371\n  0.8360576759007077  0.3937202035002519  0.9237844912544816\n  0.8318161566927222  0.9419618297539072  0.1351385452475757\n  0.5105054284024280  0.2682133700971696  0.4668186467426608\n  0.1696766055588392  0.6081296405104167  0.8004494523684839\n  0.7267908517529956  0.5026534358478324  0.2546853771970012\n  0.3899678709247316  0.8327366987091526  0.5867399794097745\n  0.0650403130104418  0.1684619657979405  0.9237792537774655\n  0.6073674656677676  0.1659479533106318  0.1320135228179382\n  0.2785775336312230  0.5071965600750494  0.4669036207490220\n  0.9389916379605558  0.8321560085901852  0.8058658983501189\n  0.6004772906841777  0.9350020868855597  0.1296914543917168\n  0.9398279608102296  0.6054715017137451  0.8010276848924220\n  0.0654353368094281  0.3992627639565532  0.1358968440700280\n  0.3970386872339353  0.0654137405466658  0.7978569070210122\n  0.2838294377946016  0.2803715409439937  0.4731417987721195\n  0.7197279092794924  0.7167682208388041  0.4645135334295684\n  0.7394813700725338  0.2593166111723885  0.1502595881149447\n  0.3943226981718280  0.6283075668429332  0.4698822717601931\n  0.0661211906422306  0.9309816811458905  0.8301110572661081\n  0.5963936173063243  0.4024192831714060  0.2440411003939920\n  0.2648464789049871  0.7284105025920991  0.5635483461189397\n  0.9381821127127690  0.0699801164003618  0.8950154187961070\n  0.7275773153649603  0.9642446536068912  0.1563825759932798\n  0.4272516665758757  0.3156294523957366  0.5003880700048071\n  0.0701849122105011  0.6380142085723254  0.8180695034103739\n  0.5962331466212988  0.6961302528844920  0.2196702760122437\n  0.2627246057258148  0.0412844171337899  0.5651421334768446\n  0.9362872805234859  0.3644732412757957  0.9067731975163615\n  0.0343317383455152  0.2703012721277059  0.1566539334617564\n  0.6583897557611432  0.5692164788770226  0.4899599012824846\n  0.3792748516035213  0.9385428143410799  0.8028578027276504\n  0.3047351446343330  0.4024042629432237  0.2274410935950221\n  0.9942401268290531  0.7486622724298267  0.5834345482414058\n  0.6334326959503236  0.0672095902259199  0.8995589877794691\n  0.8102585031076404  0.4734711816322980  0.1982147026242467\n  0.4845046049943459  0.8406736130534500  0.5152895207368098\n  0.1577870741927254  0.1509756183648097  0.8691070328630945\n  0.5247306274854088  0.1889307509956276  0.1949329027969109\n  0.1830699352589555  0.5101476738103835  0.5300421092094155\n  0.8478526941298787  0.8469748821463355  0.8658158643020752\n  0.5060645501720009  0.8258308693068097  0.1846276931350847\n  0.1827443606249424  0.1805351114845188  0.5426017330319511\n  0.8541432543628664  0.4990693005616198  0.8622247314684842\n  0.8161458651457361  0.8322053396817962  0.1884389971445335\n  0.4839985187250738  0.1565385230687578  0.5238410039303089\n  0.1525344305034985  0.5034964357752474  0.8627126305982464\n  0.1653069279216555  0.1830476778291338  0.1969295613742655\n  0.8363792296045240  0.5417090695754168  0.5272711650431893\n  0.5054927641024181  0.8493845330782297  0.8541518574202295\n  0.1704839983017605  0.4885928950429996  0.1972988321613602\n  0.8310291710875459  0.7927419746748917  0.5360232625521951\n  0.5024788783222802  0.1529532429268801  0.8593687641472205\n  0.9569200888009295  0.4111379527456070  0.1615032762664736\n  0.6113188022987626  0.7452470254149036  0.5062259595096694\n  0.2849278993535191  0.0622316583319958  0.8362894706297167\n  0.3803681176290797  0.2586448828131911  0.2192547425769412\n  0.0436787490573247  0.5864403307765411  0.5621669834374124\n  0.7182101681382697  0.9324665731590828  0.8872918782898017\n  0.5866862722375696  0.0419135488609392  0.1567604573182004\n  0.3151616103407193  0.4187674606689647  0.5060075839780644\n  0.9254978382196032  0.7110695339396544  0.8316035127562759\n  0.7377870287312953  0.6174180658382046  0.2139940688896712\n  0.3881039584420209  0.9482133595284329  0.5796154640961968\n  0.0803460037218342  0.2899891477746562  0.8960878834766002\n  0.9481753526430390  0.0506729440328923  0.1679402417993588\n  0.6402557150262986  0.3655920109957183  0.4865263880303837\n  0.2886734846306376  0.7183190685887512  0.8274564446762680\n  0.3792674943034389  0.6216123717601614  0.2490151407565622\n  0.0419183664000100  0.9602785603824570  0.5656745885450819\n  0.7175719378134664  0.2862306788124093  0.8928640717554317\n  0.8322661951579194  0.4253399945118123  0.0291846204826309\n  0.5332583003118241  0.7852413023616921  0.3535999499912669\n  0.1670503957546043  0.0875418240640147  0.7025819028066794\n  0.8356121921393620  0.9206686241970932  0.0273703838027053\n  0.4892808884429963  0.2339019396133274  0.3606417272031611\n  0.1706457666130650  0.5750441162144175  0.6948928524693310\n  0.2555827573038565  0.2525196020707255  0.3604162743305347\n  0.9051184161222519  0.5726172426065125  0.6954435287567131\n  0.5766939236766937  0.9056022024705471  0.0224497340763995\n  0.7450864747797895  0.7473909165304792  0.3524999293837675\n  0.4215581566174689  0.1112134824298666  0.6941252691057236\n  0.0998446217858695  0.4303125705112045  0.0299802897641306\n  0.0852828696939060  0.1630537846161807  0.0312286978986168\n  0.7642624175190952  0.5183245507275729  0.3607280042006873\n  0.4279716761823877  0.8164824626741249  0.6882024339025127\n  0.5755116878452053  0.1695312434651933  0.0263579540644902\n  0.2298083072097374  0.4753076189151251  0.3646257240577336\n  0.9072714514467053  0.8337053542660097  0.7001851234105089\n  0.4381320636285858  0.5343924109265819  0.7213260273963946\n  0.4740818640563084  0.4649778550899088  0.5586476531271325\n  0.5083883300877889  0.5522707307733974  0.6637190910985005\n  0.6035062615255669  0.6776776060138253  0.6642185766839368\n  0.6034254909485917  0.7186230959081105  0.5871136643743724\n  0.5895908930109377  0.7158412003238279  0.7188769257223391\n  0.6803183641606443  0.6812160727707077  0.6698315746274458\n \n  0.20087242E-02 -0.59017491E-03 -0.30527860E-02\n -0.91256726E-01 -0.23429642E-01  0.11492914E-01\n  0.35285165E-03  0.10868740E-02 -0.77784248E-03\n -0.19075535E-02 -0.69190169E-03  0.52119656E-02\n  0.11825281E-02 -0.11631852E-02  0.39390927E-02\n  0.63746097E-03 -0.36349475E-03 -0.13467065E-02\n -0.82432217E-03  0.24975635E-02 -0.60348098E-02\n -0.11279930E-02  0.10653393E-01 -0.21834404E-02\n  0.93082305E-03 -0.37416372E-03 -0.19788200E-02\n  0.22981374E-02  0.30713781E-02 -0.80869694E-03\n  0.20213963E-01 -0.14392559E-01 -0.42007121E-02\n  0.12245662E-02 -0.16577879E-02  0.91359955E-02\n -0.26076052E-02 -0.20354794E-02  0.17309136E-02\n  0.94234487E-02  0.12641964E-01  0.14113718E-01\n -0.63429759E-03  0.23038910E-03 -0.37476836E-03\n  0.18607084E-02 -0.22660510E-03  0.61223513E-02\n  0.21664128E-02 -0.34646378E-02  0.28428321E-02\n  0.33383078E-03 -0.18004104E-02  0.28642454E-02\n  0.14045907E-01 -0.67594756E-02  0.18669285E-02\n  0.29794941E-02  0.90128738E-02 -0.10001752E-02\n  0.34721359E-03 -0.26628032E-03 -0.19334433E-02\n  0.25384951E-02  0.46286199E-02 -0.29085801E-02\n -0.13714912E-01  0.49300048E-02  0.79455181E-02\n  0.23418932E-02 -0.69657924E-03  0.20806198E-02\n  0.51437205E-02 -0.81214765E-02  0.15086783E-02\n -0.18291129E-01  0.57943957E-02  0.26006711E-01\n  0.11909593E-02  0.66021827E-03 -0.14673095E-02\n -0.24187746E-02  0.31340044E-02 -0.19692776E-03\n -0.38337438E-02 -0.45031596E-01  0.92995273E-02\n -0.32561435E-04 -0.74643068E-03  0.40653680E-02\n  0.58142106E-03  0.49719352E-02  0.19726235E-02\n  0.48048247E-03  0.33680860E-03  0.18093668E-02\n  0.71326694E-03  0.90010929E-03 -0.24996491E-02\n -0.63614601E-03  0.15553408E-03  0.34026932E-03\n  0.10990065E-01  0.11797084E-01  0.73765797E-02\n  0.12651594E+00 -0.38268870E-01 -0.54287030E-02\n  0.80373424E-03 -0.13554267E-03  0.17357717E-02\n  0.75809859E-02 -0.18321658E-01  0.83751403E-02\n  0.87301292E-03  0.10332410E-04 -0.25562602E-04\n -0.51959701E-03  0.16830309E-02 -0.21321810E-02\n  0.12002273E-01 -0.41716771E-03 -0.10202716E-01\n -0.74750866E-03  0.34043384E-03  0.30435572E-02\n  0.13726230E-02 -0.49790883E-02  0.60304917E-02\n  0.67343994E-03 -0.68088566E-02  0.10185485E-01\n  0.89803810E-03 -0.45057939E-03  0.70964745E-04\n  0.27868091E-02 -0.45903765E-02 -0.75731823E-02\n  0.23691325E-02 -0.37741293E-02  0.11356524E-02\n  0.10590514E-03 -0.14489634E-02  0.17361134E-02\n  0.61440313E-04  0.14731702E-02  0.23740645E-02\n  0.52353038E-01  0.27710180E-01 -0.36232611E-01\n  0.41096508E-03 -0.45020498E-03 -0.11096110E-02\n  0.14703286E-02  0.51446809E-02  0.28576319E-02\n -0.10752457E-01 -0.44071270E-02 -0.79373849E-02\n  0.78939539E-03 -0.92846176E-03  0.74234969E-02\n  0.36524949E-03  0.24183184E-02 -0.65699338E-02\n  0.12553839E-01  0.89937576E-02  0.22328321E-01\n  0.66396693E-04 -0.23480768E-02  0.16275042E-02\n  0.10957897E-03  0.91764283E-03  0.20866776E-02\n -0.73307967E-02  0.79067164E-02 -0.50099030E-02\n  0.27806049E-02  0.15127893E-02  0.43789055E-02\n  0.47971498E-02  0.14478588E-01  0.40645599E-01\n -0.98612102E-03 -0.32113780E-02 -0.81660387E-02\n  0.11826507E-02 -0.11124489E-03  0.44409973E-03\n  0.76020825E-03  0.38234911E-02  0.72570378E-02\n  0.97218728E-02 -0.24304807E-02 -0.41506226E-02\n -0.27405495E-02  0.65649013E-04  0.15168049E-02\n  0.46071976E-03  0.33941986E-02 -0.18454471E-03\n  0.18148661E-01 -0.99539006E-02 -0.43417769E-02\n -0.29155585E-02  0.29136438E-02  0.72081975E-02\n  0.32582847E-02  0.56074422E-02 -0.54407984E-02\n -0.68077774E-02  0.46266700E-01  0.14754434E-02\n  0.96072165E-03 -0.22473408E-02  0.85363789E-03\n  0.10716557E-02  0.61168646E-03  0.19783685E-02\n  0.15385693E-02 -0.27710550E-01  0.16697813E+00\n  0.33007093E-03 -0.17356417E-02 -0.77124841E-04\n  0.29244425E-03  0.28863440E-02 -0.24500327E-02\n  0.30840627E-02  0.10611469E-01 -0.16373804E-02\n -0.45945430E-03  0.34917946E-02  0.71936618E-02\n -0.47481877E-03  0.12199633E-02  0.32067479E-02\n -0.24700271E-01 -0.20453235E-01 -0.15426165E-01\n  0.27346539E-02  0.96218855E-03  0.74447782E-03\n  0.41061134E-02  0.57737118E-02  0.20548050E-01\n  0.17518070E-02  0.51732807E-02 -0.11786489E-01\n -0.18804730E-02 -0.15597526E-02  0.17532175E-02\n  0.24738012E-03  0.18604156E-02  0.26716056E-02\n  0.66831165E-02 -0.51713436E-02 -0.59789125E-02\n -0.40792176E-02  0.21522479E-02  0.15161976E-02\n -0.83031807E-03  0.12199375E-01  0.24829563E-01\n  0.57938723E-02  0.33550824E-02 -0.17077721E-02\n  0.76945366E-03 -0.96499057E-03  0.12948321E-02\n  0.68768172E-03 -0.62310034E-03 -0.69968437E-03\n  0.10963548E+00 -0.28219432E-01  0.52545371E-01\n  0.20139102E-03 -0.27959595E-02 -0.52052180E-03\n -0.12098164E-03 -0.18791299E-02  0.19855093E-02\n  0.21864009E-02  0.18984456E-02  0.18823806E-02\n -0.32128746E-02  0.60172918E-02 -0.33525950E-04\n  0.16466249E-02 -0.30438068E-02  0.14021146E-02\n  0.39685092E-02  0.10865141E-02  0.58484950E-03\n -0.12024409E-02 -0.67350053E-02  0.78285173E-02\n -0.70096450E-01  0.25223758E-01  0.82634193E-02\n  0.42355345E-02 -0.38074555E-02 -0.26073243E-03\n -0.59834871E-03  0.10216279E-03 -0.40958077E-03\n -0.13693624E-02 -0.11827944E-02  0.48857594E-03\n  0.18215222E-01 -0.39311946E-02 -0.61955123E-02\n -0.18689167E-02  0.76973185E-02  0.42953550E-02\n  0.10829482E-03 -0.86179238E-03  0.11143525E-02\n -0.12989294E-01  0.20084116E-01 -0.41701099E-02\n  0.34930064E-02  0.48045911E-02  0.26489526E-02\n -0.87243221E-02  0.64385662E-01  0.33847574E-01\n  0.20710366E-01 -0.28435904E-01  0.17315624E+00\n  0.77825332E-01  0.23544635E+00  0.51986112E-01\n -0.60841463E-01 -0.23796770E+00  0.11073428E+00\n -0.19256963E+00  0.18720267E+00 -0.78718002E+00\n -0.10767290E-01 -0.12638072E+00  0.77165358E-01\n -0.54664358E-01 -0.94855529E-01 -0.45356831E-01\n","error":"","sha256":"dfd6046710e0bf6b1b97f8aa2700783b887031ddf1d889ba9f394a0e65cbad8c","resolvedFrame":null,"previewStatus":"ready","atomCount":115,"frameCount":1,"format":"POSCAR","hasCell":true,"parserWarnings":["坐标后的附加区块（例如速度）未显示。"],"science":"已收敛"},{"id":"o74-c","name":"POSCAR","displayName":"O74 · C","role":"final","status":"converged","jobId":"O74-C","sourcePath":"o74-c.vasp","sourceHref":"o74-c.vasp","evidence":"最大原子力 0.019851 eV/Å。未独立验证一阶鞍点和两端连通性。","notes":[],"text":"o74_c | O74-C | accepted center frame 26\n   1.00000000000000     \n    13.6750001900000004    0.0000000000000000    0.0000000000000000\n    -6.8375000950000002   11.8428975612970007    0.0000000000000000\n     0.0000000000000000    0.0000000000000000   14.7670002000000000\n   Si   Al   O    Cu   N    H \n    34     2    73     1     2     3\nCartesian\n8.7319336216833516 4.6460838625465604 1.9848664713130268\n1.770134335018827 8.8943704194920752 6.7789075365292968\n1.8970696639293341 0.68922582056144721 11.932908222535104\n4.9533102068905226 3.2242069850834993 3.7685803953491437\n-1.8494074383458892 7.1047742193686485 8.6864861159591396\n4.9787725214753076 11.173617126147724 13.583966782840623\n4.9710400945159181 8.5839574594941226 3.6462737250128816\n4.8498523364338917 0.76479460721691317 8.7158330601475154\n-1.816838649887919 4.7006501244266543 13.650536501963149\n-0.32798725754883951 1.9831649652749532 2.0275488271502438\n6.4828627779389771 5.9121511292770972 6.8903008908589705\n-0.23944661026268249 9.8570055478110774 11.715675215959749\n0.3357098972654744 5.8717913702673172 3.823524577508596\n7.205766353455596 9.8862183072501537 8.7627854252575847\n7.1408758604093947 1.9940269005537554 13.600193139324482\n1.8993942524067979 3.2300465507018941 3.7535484510153831\n8.7281502840806819 7.2659596757959912 8.7293508745922246\n1.8853614089914155 11.138032021595224 13.545470188790917\n1.9063635740119369 8.6544476395191161 3.713298652397691\n1.745274897800043 0.81088781623976935 8.7488900793517885\n8.7311268899768244 4.6760938493630801 13.64751119021642\n4.9408171436132058 11.153038773834895 1.9880483068001467\n5.149598784241558 3.1771031903286056 6.900999496340595\n-1.8427279783880932 7.1992580496078205 11.818184997197209\n6.4988559635840835 5.9518502394327299 3.7653134788182627\n-0.36888254895615757 9.8579720018758898 8.6648529599207169\n-0.2709894802865489 1.9974246056052711 13.6339227638107\n7.1732617164412451 1.962501594469948 1.9451558352937772\n0.34350885934775049 6.0059485559654844 6.8936979266574436\n7.1568699141760908 9.8618731447428019 11.908222451615099\n1.8214612692698933 11.077255752748636 1.9197947760700032\n8.7031096791530409 7.1749486951208334 11.827881013944239\n-1.8343659634092429 4.7292008682857132 2.0073310808337586\n4.9721378726474521 0.77735227199819312 11.777902830484786\n1.9622067934521368 3.3137347270484709 6.9863061962392345\n4.9419083938399249 8.4896387391413839 6.8637768573240159\n8.3471125699103528 3.0714222272552205 2.1712513552593573\n1.1022126283075577 7.4377775047592625 6.9523479008557292\n-5.4641451983380147 11.03215249614442 12.294793019440984\n5.3840021168186398 4.7813364391323931 3.5975590305768961\n-1.3618381550092813 8.6181883914321578 8.3227536136754274\n12.343107660077465 0.8264868978249581 13.221488049919786\n3.3635899961402025 11.414425552656752 2.3047918424946277\n3.6816708032015462 3.7309803880400496 7.3913919355086461\n-3.40875911764144 7.5506608344041721 12.072417199261727\n3.4084575517972286 8.2536985096862967 3.2517680933586552\n3.302989967538883 0.49562409112399758 8.3308460045436448\n10.297142565367302 4.3189653412783553 13.382134900412808\n-1.3688089670766748 3.2032317918628936 2.3050073854395547\n5.1042435603686043 6.7402800977561199 7.2316515000655457\n-1.2540942476770396 11.112409997188534 11.857382052225571\n1.4218905743987826 4.7572326196578398 3.3628007949775274\n8.4915672115256484 8.8720656889561145 8.5981843553862962\n8.2073066697770543 0.80892446197469137 13.276638225062156\n7.8389678627533526 5.5894156360765272 2.9380529229354617\n0.87301592282759455 9.9522725023111427 7.6136824159369327\n1.1081860427942087 1.8029349426073189 12.808807235448253\n5.9016747977386901 2.2566804848439421 2.8875546482836127\n-0.98426069894538493 6.035880669867657 7.8242123271631252\n5.7909954550509406 10.031831714563245 12.767358634809405\n1.2819476128222764 9.7809980424323548 2.7299515775951666\n1.2549352991709719 2.1433542202466227 8.0216541884392427\n8.2537058550899918 5.9098319548341873 12.722335289904247\n5.4858039406418095 9.8631337210018515 2.7860589763372752\n5.5489629504573008 1.8472320831123432 7.7319453867574266\n-1.3639719301712483 5.9630447644175781 12.741894214040304\n1.0152392948787643 2.1620184110041358 2.900155110364429\n7.7284109321274075 6.4235737464510576 7.7860049859995035\n1.0860246408576688 10.070893389278941 12.620090155491139\n-0.99921514762283514 5.7860658510478702 2.9075701115350019\n5.942873340492425 9.3692973585777555 7.939296754588594\n5.8258204456947134 1.8120516533563746 12.679243236778444\n10.277666929988076 4.8659805964843299 2.3997655247508458\n3.2656546363346823 8.8312152106839221 7.4799590434386953\n3.4613051403591202 0.75710461421902475 12.347131056308585\n3.437432141580326 3.050366362490518 3.2457276268631738\n-3.4140171243027062 6.9311261524614949 8.3085480205859756\n3.4369957284043489 11.039302923209569 13.104451945320516\n7.7461017659539921 0.50162509897015073 2.3331120301886266\n1.4476144345551631 4.9552355676895852 7.4651906179570728\n7.7937034699182464 8.4265810999477129 12.294868152255514\n5.8846257970373408 7.3230936706033107 3.1717321489037418\n-1.1919566028322484 11.220455314496634 8.5511018672929247\n-0.90315591966009501 3.4331880202466261 13.232801511193895\n12.622938030791079 0.60285835529337317 2.4621537697848459\n6.2532435127934258 4.3303434316449083 7.2108029706869949\n-0.97254435071003353 8.506124141064447 12.218247027197247\n0.95448847093955669 7.3561415915476998 3.6685427711867398\n-5.9982133423557391 11.370866670945714 8.3210405843468358\n7.832486478494328 3.4022805894209855 13.223733326971773\n8.4890273083221626 5.0809599605378315 0.4344719665654222\n1.9224264234158266 9.2932191862983942 5.226483846816838\n1.6742023250895564 0.99903370271734426 10.367687819415558\n5.1334195510532634 10.886894259083196 0.3978648027564618\n5.104312519212117 2.7872953179450608 5.3293852810636091\n-1.5952988298609176 6.8016043347644359 10.262188879552397\n1.7636030874945108 2.9742359101547482 5.3231694860353294\n8.4441106330033247 6.7998335081692272 10.267453021191953\n1.6838224066806993 10.742129978501529 0.33454464555172758\n5.0925614016901903 8.8678253591481742 5.2135664801768309\n4.9950722261844618 1.3114743572453593 10.243360765316959\n-1.5957714142291197 5.0988695336767798 0.44117234335194644\n0.062497989233882063 1.9352386540778512 0.45022824989483895\n6.9013352020215137 6.1215143456742336 5.3327270469122272\n0.25733083406733342 9.6760051339037307 10.165802388168519\n6.6882406444175766 1.9693747679400389 0.39111832244532307\n-0.103210747489188 5.6385984944022827 5.3805873723378319\n6.7459823138662651 9.8908852563783078 10.340607097383861\n2.3778318180577753 6.321027661038916 10.673896830476799\n3.2974925605539278 5.4983366478489932 8.2517147762483578\n3.1946983508443476 6.5329769620449714 9.8031651146093868\n3.6454567306727945 8.015611124302227 9.8039502779418903\n3.3454856014366441 8.5075093133864623 8.6763227456780463\n3.2200213613431994 8.4677935995191209 10.625596321436868\n4.6740227845123732 8.049923592080475 9.8574545472280164\n","error":"","sha256":"d43d4aedd2b339de83f0ace08c353ae1ba40248679ae11adf117517ef83e52ac","resolvedFrame":null,"previewStatus":"ready","atomCount":115,"frameCount":1,"format":"POSCAR","hasCell":true,"parserWarnings":[],"science":"已收敛"}];
+  const indexById = new Map();
+  const failures = new Map();
+  for (const item of entries) {
+    try {
+      if(item.error) throw new Error(item.error);
+      const model = core.parse(item.text,item.name);
+      model.displayName = item.displayName + ' · ' + item.science;
+      indexById.set(item.id,state.files.length);
+      state.files.push(model);
+    } catch(e) { failures.set(item.id,item.displayName+' · '+e.message); }
+  }
+  const info = document.createElement('div');
+  info.style.cssText='font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;padding:6px';
+  $('drop-zone').parentNode.append(info);
+  const previousLoad = load;
+  load = function(index) {
+    previousLoad(index);
+    const item = entries.find(e=>indexById.get(e.id)===index);
+    const notes = item ? [item.jobId, item.role, item.sourcePath, item.evidence, ...item.notes].filter(Boolean) : [];
+    info.textContent = notes.concat([...failures.values()]).join('\n');
+    if(item && window.location.hash!=='#structure='+encodeURIComponent(item.id)) {
+      try { window.history.replaceState(null,'','#structure='+encodeURIComponent(item.id)); }
+      catch(e) { window.location.hash='structure='+encodeURIComponent(item.id); }
+    }
+  };
+  function byHash(){
+    let id;
+    try { id=decodeURIComponent(window.location.hash.slice('#structure='.length)); } catch(e) { return; }
+    if(indexById.has(id)) load(indexById.get(id));
+    else if (failures.has(id)) { info.textContent=failures.get(id); showWorkspace(false); }
+    else if(state.files.length) load(0);
+    else info.textContent=[...failures.values()].join('\n');
+  }
+  window.addEventListener('hashchange',byHash);
+  byHash();
+
+})();
+
+</script>
+</body>
+</html>

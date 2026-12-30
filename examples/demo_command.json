@@ -1,0 +1,64 @@
+{
+  "structure": {
+    "symbols": "H2",
+    "positions": [
+      [
+        0.15556349186104046,
+        -0.35355339059327373,
+        0.035355339059327376
+      ],
+      [
+        -0.15556349186104046,
+        0.35355339059327373,
+        -0.035355339059327376
+      ]
+    ]
+  },
+  "probes": [
+    {
+      "type": "cartesian",
+      "vector": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "type": "cartesian",
+      "vector": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          -1,
+          0
+        ]
+      ]
+    }
+  ],
+  "prior": {
+    "type": "isotropic",
+    "ridge": 5
+  },
+  "controls": {
+    "ftol": 1e-07
+  },
+  "backend": {
+    "type": "command",
+    "identity": "demo-command-v1",
+    "command": [
+      "{python}",
+      "{config_dir}/json_point.py"
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "case": "H_plus",
+    "version": "vasp.5.4.4.18Apr17-6-g9f103f2a35",
+    "atoms": 115,
+    "scf": 31,
+    "TOTEN_eV": -894.19332373,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "1915d3ac22220e35e3c42cd9e6de51c254fb4943c7bc4988e049ccf3485f7420"
+  },
+  {
+    "case": "H_minus",
+    "version": "vasp.5.4.4.18Apr17-6-g9f103f2a35",
+    "atoms": 115,
+    "scf": 31,
+    "TOTEN_eV": -894.20228593,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "e05342fcbeb59c2527a0f050d8e18be8eddb757456ef5df66a32f90c5dcde262"
+  },
+  {
+    "case": "NN_plus",
+    "version": "vasp.5.4.4.18Apr17-6-g9f103f2a35",
+    "atoms": 115,
+    "scf": 31,
+    "TOTEN_eV": -894.19318885,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "ed5e015099bef151627675383451f364781a47a7ae77ce3fe93057f1c01e72f6"
+  },
+  {
+    "case": "NN_minus",
+    "version": "vasp.5.4.4.18Apr17-6-g9f103f2a35",
+    "atoms": 115,
+    "scf": 31,
+    "TOTEN_eV": -894.20057344,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "e47fdf6fe09995dc0a18aa61363a5ce68fbd72eda74e68309aadb814a1e49a26"
+  },
+  {
+    "case": "v544_mpi20",
+    "version": "vasp.5.4.4.18Apr17-6-g9f103f2a35",
+    "atoms": 109,
+    "scf": 25,
+    "TOTEN_eV": -862.17540681,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "0da8d2f06bc5a735a5d97d9f6d2d0d3afe5e2e36a9c7a88e9eb69542054b467e"
+  },
+  {
+    "case": "v661",
+    "version": "vasp.6.6.1",
+    "atoms": 109,
+    "scf": 25,
+    "TOTEN_eV": -862.17540628,
+    "max_component_error_eVA": 0.0,
+    "abs_error_eV": 0.0,
+    "sha256": "04c237456b21a6c35ccdb7b1cb2f4cf203664a221313e5998b662c9c48e213d7"
+  }
+]
