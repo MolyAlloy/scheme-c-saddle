@@ -14,7 +14,7 @@ from scheme_c.workflow import search
 HERE=Path(__file__).resolve().parent/"o50"
 
 
-def replay(parent):
+def replay(parent, *, adaptive=False):
     with np.load(HERE/"reference.npz",allow_pickle=False) as data:
         obs=dict(data)
     atoms,probes,spec,_,_,track,_=case(HERE/"case.json",parent)
@@ -40,8 +40,10 @@ def replay(parent):
             raise ValueError(f"proposal #{i+1} not in archive: {delta}")
         archived.last_info=info(i)
         return obs["energy"][i],fs[i]
+    controls=Controls(ftol=.05,require_info=True,extra_probe_pairs=2 if adaptive else 0,
+                      recovery_calls=4 if adaptive else 0)
     result=search(atoms,probes,spec,archived,parent,identity="offline-o50-replay",
-                  track=track,seed=seed,controls=Controls(ftol=.05,require_info=True))
+                  track=track,seed=seed,controls=controls)
     if result["reason"]!="candidate_unverified":
         raise RuntimeError(result)
     for key,want in dict(accepted=20,rejected=0,probes=3,confirmed=23,reused=5,search_calls=28,

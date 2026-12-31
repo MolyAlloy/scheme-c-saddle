@@ -73,8 +73,8 @@ def inspect_model(B, q, hq):
     return Model(B, q, hq, w, V)
 
 
-def measured(S, Y, reciprocity_tol=.05, curvature_error=0.):
-    """Return Q, compatible HQ, Ritz values/vectors and repair norm."""
+def projected(S, Y, reciprocity_tol=.05, curvature_error=0.):
+    """Check compatibility and form the Ritz problem without accepting a mode."""
     S, Y = np.asarray(S, float), np.asarray(Y, float)
     if (S.ndim != 2 or S.shape != Y.shape or not 2 <= S.shape[1] <= S.shape[0]
             or not np.isfinite([S, Y]).all()):
@@ -91,11 +91,49 @@ def measured(S, Y, reciprocity_tol=.05, curvature_error=0.):
     if repair > reciprocity_tol:
         raise ModelError(f"incompatible measurements: repair {repair:.6g}")
     w, V = eigh(K)
+    return Q, A + Q@(K-K0), w, V, repair
+
+
+def measured(S, Y, reciprocity_tol=.05, curvature_error=0.):
+    """Return Q, compatible HQ, Ritz values/vectors and repair norm."""
+    result = projected(S, Y, reciprocity_tol, curvature_error)
+    w = result[2]
     if w[0] >= -max(.05, curvature_error):
         raise ModelError(f"unresolved negative Ritz root: {w[0]:.6g}")
     if w[1] <= max(.10, curvature_error):
         raise ModelError(f"multiple negative or unresolved positive Ritz roots: {w[:2]}")
-    return Q, A + Q@(K-K0), w, V, repair
+    return result
+
+
+def residual_probe(Q, A, V, prior=None, *, noise=0.):
+    """Propose one unit vector outside span(Q), using only measured responses.
+
+    Work through Ritz vectors in ascending order if the lowest is invariant.
+    With an SPD prior, minimize 1/2 u.T M u + r.T u subject to Q.T u = 0.
+    The predicted displacement is a probe, never a measured curvature.
+    """
+    if Q.shape[1] == Q.shape[0]:
+        return None
+    floor = max(noise, 1e-10 * max(1., norm(A)))
+    for i, v in enumerate(V.T):
+        r = A @ v
+        r -= Q @ (Q.T @ r)
+        if norm(r) <= floor:
+            continue
+        u = -r
+        if prior is not None:
+            # Eliminate the multipliers in the small measured subspace.
+            Z = np.linalg.solve(prior, np.column_stack((Q, u)))
+            W, z = Z[:, :-1], Z[:, -1]
+            u = z - W @ np.linalg.solve(Q.T @ W, Q.T @ z)
+        u -= Q @ (Q.T @ u)
+        if norm(u) > 0 and np.isfinite(u).all():
+            u /= norm(u)
+            # Fix the phase for deterministic +/- request order on replay.
+            if u[np.argmax(abs(u))] < 0:
+                u = -u
+            return u, i, float(norm(r))
+    return None
 
 
 def initialize(S, Y, M, method="conditional", *, reciprocity_tol=.05, curvature_error=0.):
@@ -132,7 +170,7 @@ def initialize(S, Y, M, method="conditional", *, reciprocity_tol=.05, curvature_
 
 
 def update(model, s, y):
-    """Only for an accepted secant. Powell damping is confined to q-perp."""
+    """Powell damping on q-perp. The caller decides whether to commit the model."""
     B, q, h = model.B, model.q, model.hq
     s, y = np.asarray(s, float), np.asarray(y, float)
     if s.shape != q.shape or y.shape != q.shape or not np.isfinite([s, y]).all():

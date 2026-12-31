@@ -58,6 +58,8 @@ python -B -m scheme_c run job.json run-01 --resume --max-calls 100
 
 ## 逐帧与收尾证据
 
+1.2.0 可识别 OSZICAR 中与 `DAV:`、`SDA:`、`CGA:` 混排的无冒号 `trl` 记录。仅在行首标签后有整数步号及合法数值能量时计入。帧内步号须从 1 连续递增，且与 OUTCAR 相符。跳号、重复和帧结束后多出的记录仍会导致核验失败。此修复不改 INCAR、波函数继承或已存的未决记录。[离线核验](RECOVERY.md)覆盖了实际首帧和模拟多帧。
+
 每个会话使用 `calls/session-*/`。首帧读取 POSCAR，以后每次只发送按原顺序排列的 N 行分数坐标和空行。要求 stdout 出现 `POSITIONS: reading from stdin` 和下一帧的 `POSITIONS: read from stdin`。OUTCAR、OSZICAR 和 stdout 均须在等待输入时可见。检查 SCF 顺序、末轮 EDIFF、离子 TOTEN、元素与计数、晶胞及每个原子的周期位置。回传 eV 与 eV/Å 原始力。
 
 预算用尽、计划暂停或候选末次复测时，若未达 NSW，在该帧电子迭代开始后请求 LSTOP。末帧核实后关闭输入，不补发坐标。核验退出码、计时、力块、电子迭代和 LOOP+ 数量后才确认末帧。若优化器因实测曲率等事先无法预知的原因停止，终止本次启动器，保留科学停止原因并将会话标为未正常收尾。核查 MPI 子进程和调度器终态后再决定下一步。

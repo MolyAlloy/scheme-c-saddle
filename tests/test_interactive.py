@@ -10,6 +10,7 @@ from unittest import TestCase
 import numpy as np
 
 from scheme_c.cli import main
+from scheme_c.interactive import SCF
 
 
 # Use a real child process to test stdin, stdout, file visibility and EOF.
@@ -44,6 +45,13 @@ for i in range(1, nsw+1):
     x, y, z = [a-b+c for a,b,c in zip(*xyz[:2], [1,1,3])]
     e = -9 - x*x + 2*y*y + 3*z*z
     forces = [[2*x,-4*y,-6*z], [-2*x,4*y,6*z]] + [[0,0,0]]*(count-2)
+    if "rotate" in sys.argv:
+        t = max(0., min(1., (.4-z)/.06))
+        w = t*t*(3-2*t)
+        e += w*(2*x*x + 4*x*y)
+        forces[0] = [2*x-4*w*(x+y), -4*y-4*w*x,
+                     -6*z+100*t*(1-t)*(2*x*x+4*x*y)]
+        forces[1] = [-f for f in forces[0]]
     if "minimum" in sys.argv:
         e += 2*x*x
         forces[0][0] *= -1
@@ -55,6 +63,12 @@ for i in range(1, nsw+1):
         print(f" free energy TOTEN = {e+1:.12f} eV", file=out)
         print(" LOOP: cpu time 0.01: real time 0.01", file=out)
         line = f"DAV: {k} {e+1:.12f} 0.0 0.0 10 0.0"
+        if k == 2 and any(flag in sys.argv for flag in ("trl", "duplicate-trl", "skipped-trl")):
+            line = f" trl {k:3d}  {e+1:.12E}  -0.21E-07  -0.22E-07  10  0.84E-06  -0.31E-06"
+            if "duplicate-trl" in sys.argv:
+                print(line, file=oz)
+            if "skipped-trl" in sys.argv:
+                line = line.replace("trl   2", "trl   3")
         print(line, file=oz)
         print(line, flush=True)
     if "no-ediff" not in sys.argv and "early-ediff" not in sys.argv:
@@ -101,6 +115,8 @@ print(" General timing and accounting informations for this job:", file=out)
 print(" Elapsed time (sec):", .02*i, file=out)
 if "extra" in sys.argv:
     print("DAV: 1 -9.0 0.0 0.0 1 0.0", file=oz)
+if "extra-trl" in sys.argv:
+    print(" trl   1 -8.0 0.0 0.0 10 0.0", file=oz)
 if "nonzero" in sys.argv:
     sys.exit(9)
 '''
@@ -192,10 +208,67 @@ class InteractiveTests(TestCase):
         self.check_frames(session, 6)
         self.assertEqual((session / "INCAR").read_bytes(), (self.template / "INCAR").read_bytes())
 
+    def test_algo_all_mixed_scf_records(self):
+        trace = (" DAV:   1  -8.0\n SDA: 107  -8.1\n CGA: 108  -8.2\n"
+                 " trl 109    -0.883671898754E+03   -0.20686E-07   -0.22037E-07   368"
+                 "   0.839E-06  -0.308E-06\n CGA: 110  -8.3\n")
+        self.assertEqual(SCF.findall(trace), ["1", "107", "108", "109", "110"])
+        self.assertFalse(SCF.search(" log 2 -8.0\n trl 2 skipped\n trial 2 -8.0\n trl 3 2bad\n"))
+        self.configure(2, "trl")
+        result = self.invoke("run", self.run_dir)
+        self.assertEqual((result["reason"], result["stage_scf"]), ("candidate_unverified", 12))
+        session, = self.sessions()
+        self.check_frames(session, 6)
+
+    def test_rotating_mode_preserves_session_and_terminal_frame(self):
+        self.configure(1, "rotate", "trl")
+        pos = self.template/"POSCAR"
+        pos.write_text(pos.read_text().replace("2 2 4", "2 2 3.6"))
+        cfg = json.loads(self.config.read_text())
+        cfg["controls"].update(interval=1,recovery_calls=3)
+        cfg["prior"]["ridge"] = 12
+        self.config.write_text(json.dumps(cfg))
+        result = self.invoke("run",self.run_dir)
+        self.assertEqual((result["reason"],result["recovery_calls"],result["recoveries"]),
+                         ("candidate_unverified",1,1))
+        session, = self.sessions()
+        self.check_frames(session,result["confirmed"])
+        self.assertEqual(self.records()[7]["kind"], "recovery_1")
+        self.assertEqual(self.records()[-1]["kind"], "refresh")
+        self.assertLess(result["last_curvature_eVA2"],-.05)
+        self.assertTrue(result["interactive_session"]["complete"])
+
+    def test_hidden_mode_one_session_and_resume_mid_pair(self):
+        self.configure(1)
+        cfg = json.loads(self.config.read_text())
+        cfg["controls"]["extra_probe_pairs"] = 2
+        cfg["probes"][0]["vector"] = [1,0,1,-1,0,-1]
+        self.config.write_text(json.dumps(cfg))
+        full = self.invoke("run",self.run_dir)
+        self.assertEqual((full["reason"],full["confirmed"],full["extra_probe_calls"]),
+                         ("candidate_unverified",8,2))
+        session, = self.sessions()
+        self.check_frames(session,8)
+        rows = self.records()
+        self.assertEqual([r["kind"] for r in rows[-3:]], ["plus_3","minus_3","refresh"])
+        self.run_dir = self.root/"split"
+        for budget in (5,6,7):
+            parts = [] if budget == 5 else ["--resume"]
+            step = self.invoke("run",self.run_dir,"--max-calls",budget,*parts,want=3)
+            self.assertEqual((step["confirmed"],step["extra_probe_calls"]),(budget,budget-5))
+        final = self.invoke("run",self.run_dir,"--resume")
+        self.assertEqual((final["issued_this_invocation"],final["confirmed"]),(1,8))
+        self.assertEqual([r["x"] for r in self.records()],[r["x"] for r in rows])
+        self.assertEqual(self.invoke("run",self.run_dir,"--resume")["issued_this_invocation"],0)
+        cfg["controls"]["extra_probe_pairs"] = 1
+        self.config.write_text(json.dumps(cfg))
+        self.invoke("run",self.run_dir,"--resume",want=2)
+
     def test_bad_frame_remains_pending_on_resume(self):
         for flag, valid in (("bad-position", 1), ("bad-spin", 0), ("bad-updown", 0),
                             ("bad-mag", 0), ("no-ediff", 0), ("early-ediff", 0),
-                            ("short-spin", 0), ("extra", 5), ("nonzero", 5)):
+                            ("short-spin", 0), ("extra", 5), ("nonzero", 5),
+                            ("duplicate-trl", 0), ("skipped-trl", 0), ("extra-trl", 5)):
             with self.subTest(flag=flag):
                 self.run_dir = self.root / flag
                 self.configure(2, flag)

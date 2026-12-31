@@ -1,6 +1,6 @@
 """One fixed-cell run per directory. Calls to a calculator only happen in search()."""
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import replace
 import csv
 import hashlib
 import json
@@ -119,6 +119,12 @@ def _report(directory, atoms, start, out, earlier, invoked, elapsed, session=Non
     rows = [q["info"] for q in records if q["status"]=="confirmed"]
     summary = {k:out[k] for k in ("reason","detail","accepted","rejected","probes","confirmed",
                                  "reused","search_calls","max_force_eVA","energy_eV")}
+    if out["controls"].get("extra_probe_pairs"):
+        summary["extra_probe_calls"] = sum(
+            r["kind"].startswith(("plus_", "minus_")) and int(r["kind"].split("_")[1]) > 2
+            for r in records)
+    if out["controls"].get("recovery_calls"):
+        summary.update(recovery_calls=out["recovery_calls"], recoveries=out["recoveries"])
     if session is not None:
         summary["interactive_session"] = session
     summary.update(issued_in_stage=out["new_calls"],issued_this_invocation=out["new_calls"]-invoked,
@@ -129,7 +135,10 @@ def _report(directory, atoms, start, out, earlier, invoked, elapsed, session=Non
                    points_sha256=_hash(points) if points.exists() else None,
                    run_sha256=_hash(directory/"run.json"),index_verified=False,connectivity_verified=False)
     fields = ["call","kind","at_step","accepted","decision","energy_eV","max_force_eVA","scf",
-              "elapsed_s","step_A","radius_A","e_E","e_g","mode_overlap","curvature_eVA2","terminal"]
+              "elapsed_s","step_A","radius_A","e_E","e_g","mode_overlap","curvature_eVA2","terminal",
+              "eta_parallel","persistent_eta_parallel","trigger","retry_model",
+              "temporary_model","persistent_overlap","original_overlap",
+              "rebuilt_overlap","repair","recovered"]
     frames = []
     with (directory/"events.csv").open("w",newline="",encoding="utf8") as f:
         table=csv.DictWriter(f,fieldnames=fields,extrasaction="ignore")
@@ -151,7 +160,7 @@ def _report(directory, atoms, start, out, earlier, invoked, elapsed, session=Non
     if out["model"] is not None:
         axis = core.basis(len(atoms)) @ out["model"]["mode"]
         np.savetxt(directory/"mode.txt",axis.reshape(-1,3),fmt="%.17g")
-    if out["events"] and out["events"][-1]["kind"]=="refresh":
+    if out["events"] and out["events"][-1]["kind"] in ("refresh","recovery_check"):
         summary["last_curvature_eVA2"] = out["events"][-1].get("curvature_eVA2")
     if (directory/"calls"/f"{len(records):05d}"/"request.json").exists() and summary["pending"]:
         summary["pending_request"]=f"calls/{len(records):05d}/request.json"
@@ -197,9 +206,7 @@ def search(atoms, probes, prior_spec, evaluate, directory, *, identity=None, con
     with writer(directory):
         plan=directory/"plan.json"
         points=directory/"points.json"
-        fixed=asdict(controls)
-        for k in ("max_calls","pause_after"):
-            fixed.pop(k)
+        fixed=controls.fixed_settings()
         stage_id=fingerprint([identity,fixed,earlier.get("run_sha256"),seed is not None])
         archive=directory/"basis.npz"
         if resume:

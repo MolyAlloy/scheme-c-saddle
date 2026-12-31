@@ -1,5 +1,11 @@
 # 版本记录
 
+## 1.2.0 · 2026-12-31
+
+- 常驻接口识别 OSZICAR 中无冒号的 `trl` 电子步。保留 OUTCAR 逐步比对、电子收敛、磁矩、几何和末帧检查。
+- `extra_probe_pairs` 控制初始化时的双侧残差补测。`recovery_calls` 控制优化中的提前复测、固定中心的负模恢复与连续拒步后的有限重试。两者默认均为 0。
+- 增加诊断、计数和中断续算测试。新增 `examples/replay_full.py --adaptive` 和 `examples/recovery_benchmark.py --stress`，详见[验证结果与反例](docs/RECOVERY.md)。
+
 ## 1.1.0 · 2026-12-29
 
 与 1.0.0 源码逐文件比较，`core.py` 和 `geometry.py` 保持一致。变更集中在 VASP 接口、输入检查、请求记录与会话生命周期。

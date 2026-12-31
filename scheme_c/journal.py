@@ -106,9 +106,15 @@ class Journal:
         else:
             if i >= self.limit:
                 raise StopRun("budget")
-            if kind == "trial" and any(r["kind"] == kind and np.array_equal(r["x"], x)
-                                       for r in self.records):
-                raise StopRun("repeated_point", "same coordinates already evaluated")
+            for old in self.records:
+                # A shrunken trial may have landed exactly on the diagnostic
+                # displacement. Don't issue it twice or count it as new evidence.
+                if kind.startswith("recovery_") or old["kind"].startswith("recovery_"):
+                    duplicate = np.allclose(old["x"], x, atol=1e-11, rtol=0)
+                else:
+                    duplicate = kind == old["kind"] == "trial" and np.array_equal(old["x"], x)
+                if duplicate:
+                    raise StopRun("repeated_point", "same coordinates already evaluated")
             key = fingerprint([self.data["signature"], i, kind], x)
             rec = dict(id=key, kind=kind, x=x.tolist(), status="pending")
             self.records.append(rec)

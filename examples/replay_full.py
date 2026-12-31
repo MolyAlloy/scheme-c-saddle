@@ -3,6 +3,7 @@ No electronic solver, external task, or network. Files live in a temporary direc
 unless --keep NEW_DIR is supplied. All archived elapsed times are historical LOOP+.
 """
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -46,8 +47,10 @@ class ArchivedForces:
         return float(archive["energy"][i]), archive["forces"][i]
 
 
-def run_case(name, directory, parent=None):
+def run_case(name, directory, parent=None, *, adaptive=False):
     a, p, m, _, controls, track, method = case(HERE/name/"case.json", directory)
+    if adaptive:
+        controls = replace(controls, extra_probe_pairs=2, recovery_calls=4)
     calc = ArchivedForces(HERE/name/"reference_002.npz")
     stats = search(a, p, m, calc, directory, controls=controls, track=track, method=method,
                    identity=f"offline-{name}-replay", refine_from=parent)
@@ -78,23 +81,27 @@ def run_case(name, directory, parent=None):
                 reason=stats["reason"])
 
 
-def verify(root):
+def verify(root, *, adaptive=False):
     parent = root/"o50_005"
-    first = replay(parent)
-    second = run_case("o50",root/"o50_002",parent)
-    third = run_case("o74",root/"o74_002")
+    first = replay(parent, adaptive=adaptive)
+    second = run_case("o50",root/"o50_002",parent,adaptive=adaptive)
+    third = run_case("o74",root/"o74_002",adaptive=adaptive)
     return {"o50_cached":5,"o50_005":first,"o50_002":second,"o74_002":third,
             "new_DFT_calls":0,"verification":"PASS"}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adaptive", action="store_true",
+                        help="also enable extra_probe_pairs=2 and recovery_calls=4 in all stages")
     parser.add_argument("--keep", type=Path, help="preserve results in a new directory")
     opt = parser.parse_args()
     if opt.keep is None:
         with TemporaryDirectory() as temp:
-            result = verify(Path(temp))
+            result = verify(Path(temp), adaptive=opt.adaptive)
     else:
         opt.keep.mkdir(parents=True, exist_ok=False)
-        result = verify(opt.keep)
+        result = verify(opt.keep, adaptive=opt.adaptive)
+    if opt.adaptive:
+        result["adaptive"] = dict(extra_probe_pairs=2, recovery_calls=4)
     print(json.dumps(result, indent=2, allow_nan=False))

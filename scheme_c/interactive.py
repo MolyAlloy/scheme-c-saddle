@@ -15,7 +15,11 @@ from .vasp import _VaspTemplate, _float, _read_frame
 PROMPT = "POSITIONS: reading from stdin"
 ACK = "POSITIONS: read from stdin"
 SUMMARY = re.compile(r"(?m)^[ \t]*(\d+)\s+F=\s*(\S+)\s+E0=[^\n]*\n")
-SCF = re.compile(r"(?m)^[ \t]*[A-Za-z][A-Za-z0-9-]*:[ \t]+(\d+)[ \t]+")
+# ALGO=All also writes " trl 109  -0.88E+03 ..." without a colon.
+# Accept that label only before a numbered, numeric-energy record.
+SCF = re.compile(r"(?m)^[ \t]*(?:[A-Za-z][A-Za-z0-9-]*:|"
+                 r"trl(?=[ \t]+\d+[ \t]+[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
+                 r"(?:[EeDd][+-]?\d+)?(?=\s|$)))[ \t]+(\d+)[ \t]+")
 FIRST = re.compile(r"Iteration\s+(\d+)\s*\(\s*1\s*\)")
 END = re.compile(r"energy\(sigma->0\)\s*=\s*([-+.\dEeDd]+)[ \t]*\r?\n")
 
